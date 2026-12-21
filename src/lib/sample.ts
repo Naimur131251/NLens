@@ -1,0 +1,42 @@
+export const SAMPLE_RESUME = `Arif Hasan
+Full-Stack Web Developer
+Rajshahi, Bangladesh | arif.hasan.dev@gmail.com | +880 1712-345678
+linkedin.com/in/arifhasan | github.com/arifhasan | arifhasan.dev
+
+Summary
+Full-stack web developer with 3 years of experience building production web apps with Next.js, TypeScript and Node.js. Shipped 12 live products used by 40,000+ users, including an e-commerce platform processing 2,500 orders per month for vendors across Bangladesh, with a focus on clean architecture, performance and reliable delivery.
+
+Skills
+Frontend: React, Next.js, TypeScript, Tailwind CSS, Redux
+Backend: Node.js, Express, MongoDB, PostgreSQL, REST API
+Tools: Git, GitHub, Docker, Figma, Postman, Vercel
+
+Experience
+Full-Stack Developer — TechNova Ltd, Dhaka
+2023 – Present
+• Built a multi-vendor marketplace with Next.js and MongoDB serving 40,000+ monthly users
+• Reduced page load time by 45% by optimizing images and adding server-side caching
+• Developed a payment module integrating SSLCommerz and Stripe, processing 2,500 orders per month
+• Led a team of 3 developers and delivered 8 client projects on schedule
+• Automated deployment with GitHub Actions, cutting release time from 2 hours to 15 minutes
+• Mentored 4 junior developers through code reviews and pair programming sessions every week
+• Improved API response time by 38% by adding Redis caching to the 12 most-used endpoints
+
+Web Developer — Freelance
+2022 – 2023
+• Delivered 15 client websites with 98% on-time completion across 6 countries
+• Improved client conversion rates by 30% through redesigned landing pages
+• Published an open-source React component library downloaded 5,000+ times
+
+Projects
+ShopHub — shop.example.com
+• Built a full e-commerce platform with cart, payments and admin dashboard for 120+ products
+• Implemented real-time order tracking with Socket.io for 900+ daily orders
+
+EduTrack — edutrack.example.com
+• Developed a school management system used by 14 schools and 8,000 students
+• Designed role-based dashboards for admins, teachers and parents
+
+Education
+B.Sc in Computer Science, University of Rajshahi, 2018 – 2022
+`;
