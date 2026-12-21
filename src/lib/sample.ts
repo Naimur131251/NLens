@@ -93,3 +93,15 @@ Best regards,
 Arif Hasan
 +880 1712-345678 | arif.hasan.dev@gmail.com
 `;
+
+export const SAMPLE_WEAK_BULLET =
+  "Responsible for developing the company website and worked on various features for users";
+
+export const SAMPLE_SUMMARY =
+  "I am a hardworking and self-motivated web developer. I worked on many projects with JavaScript and React and I am a team player looking for a good opportunity.";
+
+export const SAMPLE_WRITING = `Teh developer recieve experiance in developement with Next.js, TypeScript and MongoDB.
+He built a application for the the company and it was very fast.  The system handled many users.
+I was responsible for the payment module and worked on various features.
+Working on the dashboard redesign for the admin team.
+the project was delivered on time and users were happy with the new design.`;

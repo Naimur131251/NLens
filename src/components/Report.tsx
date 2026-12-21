@@ -2,6 +2,8 @@
 
 import { CheckCircle2, AlertTriangle, XCircle, Eye, Wrench, Target } from "lucide-react";
 import type { AtsCategory, AtsCheck, AtsReport, CheckStatus, Lang, PriorityFix, ToolReport } from "@/lib/types";
+import { ImproveButton } from "@/components/Rewrite";
+import { Wand2 } from "lucide-react";
 
 const STATUS_ICON: Record<CheckStatus, React.ReactNode> = {
   pass: <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />,
@@ -309,6 +311,30 @@ export default function Report({ report, lang }: { report: AtsReport; lang: Lang
       )}
 
       {match && <PriorityFixList fixes={match.priorityFixes} lang={lang} />}
+
+      {/* Weak bullets with one-click improve (Phase 4) */}
+      {report.weakBullets && report.weakBullets.length > 0 && (
+        <div className={`mt-6 ${card}`}>
+          <h3 className={`flex items-center gap-2 ${heading}`}>
+            <Wand2 className="h-5 w-5 text-[#0e7c7b] dark:text-teal-300" />
+            {t("Weak bullets — improve them", "দুর্বল bullet — ঠিক করে নাও")}
+          </h3>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            {t(
+              "These bullets have no strong action verb, no number, or a weak phrase. Tap Improve for stronger versions — never invent numbers, fill in your real ones.",
+              "এই bulletগুলোতে শক্তিশালী action verb নেই, সংখ্যা নেই, অথবা দুর্বল লেখা আছে। Improve চাপলে শক্তিশালী version পাবে — বানানো সংখ্যা নয়, নিজের বাস্তব সংখ্যা বসাও।"
+            )}
+          </p>
+          <ul className="mt-4 space-y-4">
+            {report.weakBullets.map((bullet, i) => (
+              <li key={i} className="rounded-xl border border-slate-200 p-4 dark:border-slate-700/60">
+                <p className="text-sm leading-relaxed text-slate-800 dark:text-slate-100">• {bullet}</p>
+                <ImproveButton text={bullet} lang={lang} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* Full checklist grouped by category */}
       {report.categories.map((cat) => (

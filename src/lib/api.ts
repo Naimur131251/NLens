@@ -12,7 +12,7 @@ export async function fetchConfig(): Promise<AppConfig> {
   try {
     const res = await apiFetch("/api/config");
     const data = await res.json().catch(() => null);
-    if (data?.ok) return { demoMode: Boolean(data.demoMode), googleEnabled: Boolean(data.googleEnabled) };
+    if (data?.ok) return { demoMode: Boolean(data.demoMode), googleEnabled: Boolean(data.googleEnabled), aiEnabled: Boolean(data.aiEnabled) };
   } catch {
     // server offline — assume demo, no Google
   }

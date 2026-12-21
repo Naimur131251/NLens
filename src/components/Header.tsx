@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Sun, Moon, History, LogOut, LogIn, UserPlus } from "lucide-react";
+import { Sun, Moon, History, LogOut, LogIn, UserPlus, FilePen } from "lucide-react";
 import Logo from "@/components/Logo";
 import { authPost, fetchConfig, fetchSessionUser } from "@/lib/api";
 import type { AppConfig, Lang, SessionUser } from "@/lib/types";
@@ -84,6 +84,10 @@ export default function Header({
           </div>
         </Link>
         <div className="flex flex-wrap items-center gap-2">
+          <Link href="/builder" className={navBtn}>
+            <FilePen className="h-4 w-4" />
+            {t("Builder", "Builder")}
+          </Link>
           {sessionLoaded && user && (
             <>
               <Link href="/history" className={navBtn}>

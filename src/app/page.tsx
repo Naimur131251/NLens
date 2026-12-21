@@ -5,17 +5,19 @@ import Link from "next/link";
 import {
   UploadCloud, FileText, Type, Sparkles, ShieldCheck, Loader2, X,
   ChevronDown, Target, Mail, FileSignature, Github, Globe, Scale, CheckCircle2,
+  Wand2, SpellCheck, Copy, Check,
 } from "lucide-react";
 import Header from "@/components/Header";
 import Report, { ToolReportView } from "@/components/Report";
+import { RewriteOptions, fetchRewrite } from "@/components/Rewrite";
 import { apiFetch } from "@/lib/api";
 import {
   SAMPLE_RESUME, SAMPLE_JOB_DESCRIPTION, SAMPLE_COVER_LETTER,
-  SAMPLE_EMAIL_SUBJECT, SAMPLE_EMAIL_BODY,
+  SAMPLE_EMAIL_SUBJECT, SAMPLE_EMAIL_BODY, SAMPLE_WEAK_BULLET, SAMPLE_SUMMARY, SAMPLE_WRITING,
 } from "@/lib/sample";
 import type {
   AtsReport, ConsistencyReport, GitHubReport, Lang, PortfolioReport,
-  SessionUser, ToolReport,
+  RewriteResult, SessionUser, ToolReport, WritingReport,
 } from "@/lib/types";
 
 const inputCls =
@@ -39,7 +41,7 @@ export default function Home() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Phase 2 + 3 tools
-  const [tool, setTool] = useState<"cover" | "email" | "github" | "portfolio" | "consistency">("cover");
+  const [tool, setTool] = useState<"cover" | "email" | "github" | "portfolio" | "consistency" | "rewrite" | "writing">("cover");
   const [clText, setClText] = useState("");
   const [clTitle, setClTitle] = useState("");
   const [clCompany, setClCompany] = useState("");
@@ -74,6 +76,22 @@ export default function Home() {
   const [consLoading, setConsLoading] = useState(false);
   const [consError, setConsError] = useState<string | null>(null);
   const [consReport, setConsReport] = useState<ConsistencyReport | null>(null);
+
+  // Phase 4 rewrite tool
+  const [rwType, setRwType] = useState<"bullet" | "summary">("bullet");
+  const [rwText, setRwText] = useState("");
+  const [rwTitle, setRwTitle] = useState("");
+  const [rwUseJd, setRwUseJd] = useState(false);
+  const [rwLoading, setRwLoading] = useState(false);
+  const [rwError, setRwError] = useState<string | null>(null);
+  const [rwResult, setRwResult] = useState<RewriteResult | null>(null);
+
+  // Phase 4 spelling + grammar tool
+  const [wrText, setWrText] = useState("");
+  const [wrLoading, setWrLoading] = useState(false);
+  const [wrError, setWrError] = useState<string | null>(null);
+  const [wrReport, setWrReport] = useState<WritingReport | null>(null);
+  const [wrCopied, setWrCopied] = useState(false);
 
   const t = (en: string, bn: string) => (lang === "bn" ? bn : en);
 
@@ -131,6 +149,14 @@ export default function Home() {
       }
       setReport(data.report as AtsReport);
       setSavedNotice(Boolean(data.savedReportId));
+      try {
+        // Lets the Resume Builder import this resume (browser-only, not server).
+        if (data.report?.parsedText) {
+          localStorage.setItem("nlens-last-parsed-text", data.report.parsedText);
+        }
+      } catch {
+        // storage unavailable — import just won't be offered
+      }
       setTimeout(() => {
         document.getElementById("report")?.scrollIntoView({ behavior: "smooth" });
       }, 50);
@@ -258,6 +284,70 @@ export default function Home() {
       );
     } finally {
       setLoad(false);
+    }
+  }
+
+  async function runRewrite() {
+    setRwError(null);
+    if (rwText.trim().length < 15) {
+      setRwError(t("Paste a bullet or summary first.", "আগে একটা bullet বা summary paste করো।"));
+      return;
+    }
+    setRwLoading(true);
+    try {
+      setRwResult(
+        await fetchRewrite(
+          rwType,
+          rwText,
+          rwTitle.trim() || undefined,
+          rwUseJd && jobDescription.trim() ? jobDescription : undefined
+        )
+      );
+    } catch {
+      setRwError(
+        t(
+          "Could not reach the NLens server. Make sure the server is running on port 5000.",
+          "NLens server-এ পৌঁছানো যাচ্ছে না। Server 5000 port-এ চলছে কিনা দেখো।"
+        )
+      );
+    } finally {
+      setRwLoading(false);
+    }
+  }
+
+  async function runWriting(sourceText?: string) {
+    const body = sourceText ?? wrText;
+    setWrError(null);
+    if (body.trim().length < 20) {
+      setWrError(t("Paste some text first.", "আগে কিছু লেখা paste করো।"));
+      return;
+    }
+    setWrLoading(true);
+    try {
+      const res = await apiFetch("/api/check-writing", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: body }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        setWrError(
+          lang === "bn"
+            ? data?.errorBn || "কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করো।"
+            : data?.error || "Something went wrong. Please try again."
+        );
+        return;
+      }
+      setWrReport(data.report as WritingReport);
+    } catch {
+      setWrError(
+        t(
+          "Could not reach the NLens server. Make sure the server is running on port 5000.",
+          "NLens server-এ পৌঁছানো যাচ্ছে না। Server 5000 port-এ চলছে কিনা দেখো।"
+        )
+      );
+    } finally {
+      setWrLoading(false);
     }
   }
 
@@ -471,13 +561,13 @@ export default function Home() {
           </h2>
           <p className="mt-2 text-center text-sm text-slate-600 dark:text-slate-300">
             {t(
-              "A strong resume can still lose to a weak cover letter, email, GitHub or portfolio — or to mismatched information between them. Check all of it here — same rule-based scoring.",
-              "ভালো resume-ও দুর্বল cover letter, email, GitHub বা portfolio-র জন্য, অথবা এগুলোর মধ্যে তথ্যের গরমিলের জন্য বাদ পড়তে পারে। সবই এখানে check করো — একই rule-based score।"
+              "A strong resume can still lose to a weak cover letter, email, GitHub or portfolio — or to spelling mistakes and weak bullets. Check and fix all of it here.",
+              "ভালো resume-ও দুর্বল cover letter, email, GitHub, portfolio, বানান ভুল বা দুর্বল bullet-এর জন্য বাদ পড়তে পারে। সবই এখানে check করে ঠিক করো।"
             )}
           </p>
 
           <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-700/60 dark:bg-[#0e2238]">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <button onClick={() => setTool("cover")} className={tabBtn(tool === "cover")}>
                 <FileSignature className="h-4 w-4" /> {t("Cover letter", "Cover letter")}
               </button>
@@ -492,6 +582,12 @@ export default function Home() {
               </button>
               <button onClick={() => setTool("consistency")} className={tabBtn(tool === "consistency")}>
                 <Scale className="h-4 w-4" /> {t("Consistency", "তথ্যের মিল")}
+              </button>
+              <button onClick={() => setTool("rewrite")} className={tabBtn(tool === "rewrite")}>
+                <Wand2 className="h-4 w-4" /> {t("Improve", "ঠিক করে দাও")}
+              </button>
+              <button onClick={() => setTool("writing")} className={tabBtn(tool === "writing")}>
+                <SpellCheck className="h-4 w-4" /> {t("Spelling", "বানান")}
               </button>
             </div>
 
@@ -763,13 +859,183 @@ export default function Home() {
                 )}
               </div>
             )}
+
+            {tool === "rewrite" && (
+              <div className="mt-4">
+                <p className="mb-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                  {t(
+                    "Paste a weak bullet or your summary and get 3 stronger versions. Facts are never invented — where a number would help you get a [bracket placeholder] to fill with your real number. With a Gemini API key on the server this uses AI; without one it uses honest rule-based suggestions, labelled as such.",
+                    "দুর্বল bullet বা summary paste করলে ৩টা শক্তিশালী version পাবে। তথ্য কখনো বানানো হয় না — সংখ্যা দরকার হলে [bracket placeholder] পাবে, নিজের বাস্তব সংখ্যা বসাতে হবে। Server-এ Gemini API key থাকলে AI ব্যবহার হবে; না থাকলে rule-based suggestion আসবে, সেটা পরিষ্কার লেখা থাকবে।"
+                  )}
+                </p>
+                <div className="flex gap-2">
+                  <button onClick={() => setRwType("bullet")} className={tabBtn(rwType === "bullet")}>
+                    {t("Bullet", "Bullet")}
+                  </button>
+                  <button onClick={() => setRwType("summary")} className={tabBtn(rwType === "summary")}>
+                    {t("Summary", "Summary")}
+                  </button>
+                </div>
+                <textarea
+                  value={rwText}
+                  onChange={(e) => setRwText(e.target.value)}
+                  rows={rwType === "summary" ? 5 : 3}
+                  placeholder={
+                    rwType === "summary"
+                      ? t("Paste your current summary…", "তোমার বর্তমান summary paste করো…")
+                      : t("Paste one weak bullet…", "একটা দুর্বল bullet paste করো…")
+                  }
+                  className={`mt-3 ${textareaCls}`}
+                />
+                <input
+                  value={rwTitle}
+                  onChange={(e) => setRwTitle(e.target.value)}
+                  placeholder={t("Target job title (optional)", "যে job চাও তার title (ইচ্ছা হলে)")}
+                  className={`mt-3 ${inputCls}`}
+                />
+                <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={rwUseJd}
+                    onChange={(e) => setRwUseJd(e.target.checked)}
+                    className="h-4 w-4 accent-[#0e7c7b]"
+                  />
+                  {t(
+                    "Also tailor to the job description above",
+                    "উপরের job description অনুযায়ীও সাজাও"
+                  )}
+                </label>
+                {rwError && <p className={errorBox}>{rwError}</p>}
+                <button onClick={() => void runRewrite()} disabled={rwLoading} className={primaryBtn}>
+                  {rwLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Wand2 className="h-5 w-5" />}
+                  {rwLoading ? t("Improving…", "ঠিক করা হচ্ছে…") : t("Improve it", "ঠিক করে দাও")}
+                </button>
+                <button
+                  onClick={() => {
+                    if (rwType === "summary") setRwText(SAMPLE_SUMMARY);
+                    else setRwText(SAMPLE_WEAK_BULLET);
+                    setRwTitle("Full-Stack Web Developer");
+                  }}
+                  disabled={rwLoading}
+                  className={sampleBtn}
+                >
+                  <Sparkles className="h-4 w-4" />
+                  {t("Fill a weak sample", "দুর্বল sample বসাও")}
+                </button>
+                {rwResult && <RewriteOptions result={rwResult} lang={lang} />}
+              </div>
+            )}
+
+            {tool === "writing" && (
+              <div className="mt-4">
+                <p className="mb-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                  {t(
+                    "Spelling mistakes, repeated words, a/an errors and weak phrases — with suggestions. Tech words like Next.js, TypeScript and MongoDB are understood and not flagged.",
+                    "বানান ভুল, একই শব্দ দুইবার, a/an-এর ভুল আর দুর্বল লেখা — suggestionসহ। Next.js, TypeScript, MongoDB-র মতো tech শব্দ বোঝা হয়, ভুল ধরা হয় না।"
+                  )}
+                </p>
+                <textarea
+                  value={wrText}
+                  onChange={(e) => setWrText(e.target.value)}
+                  rows={8}
+                  placeholder={t("Paste resume text, cover letter, anything…", "Resume-এর লেখা, cover letter, যেকোনো লেখা paste করো…")}
+                  className={textareaCls}
+                />
+                {wrError && <p className={errorBox}>{wrError}</p>}
+                <button onClick={() => void runWriting()} disabled={wrLoading} className={primaryBtn}>
+                  {wrLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <SpellCheck className="h-5 w-5" />}
+                  {wrLoading ? t("Checking…", "Check হচ্ছে…") : t("Check spelling & grammar", "বানান ও ব্যাকরণ check করো")}
+                </button>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setWrText(SAMPLE_WRITING)}
+                    disabled={wrLoading}
+                    className={sampleBtn}
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    {t("Fill sample with errors", "ভুলসহ sample বসাও")}
+                  </button>
+                  {report?.parsedText && (
+                    <button
+                      onClick={() => {
+                        setWrText(report.parsedText);
+                        void runWriting(report.parsedText);
+                      }}
+                      disabled={wrLoading}
+                      className={sampleBtn}
+                    >
+                      <FileText className="h-4 w-4" />
+                      {t("Check my checked resume", "Check করা resume-টাই দেখো")}
+                    </button>
+                  )}
+                </div>
+                {wrReport && (
+                  <div className="mt-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm font-bold text-[#0b1f3a] dark:text-slate-100">
+                        {wrReport.summary.total === 0
+                          ? t("No problems found — clean writing.", "কোনো সমস্যা পাওয়া যায়নি — লেখা পরিষ্কার।")
+                          : `${wrReport.summary.spelling} ${t("spelling", "বানান")} · ${wrReport.summary.grammar} ${t("grammar/style", "ব্যাকরণ/style")} · ${wrReport.summary.words} ${t("words checked", "শব্দ check হয়েছে")}`}
+                      </p>
+                      {wrReport.findings.length > 0 && (
+                        <button
+                          onClick={async () => {
+                            const lines = wrReport.findings.map(
+                              (f) =>
+                                `- ${f.message.en}${f.suggestions?.length ? ` → ${f.suggestions.join(" / ")}` : ""}`
+                            );
+                            try {
+                              await navigator.clipboard.writeText(lines.join("\n"));
+                              setWrCopied(true);
+                              setTimeout(() => setWrCopied(false), 1600);
+                            } catch {
+                              // clipboard unavailable
+                            }
+                          }}
+                          className="flex items-center gap-1 rounded-full border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:border-[#0e7c7b] hover:text-[#0e7c7b] dark:border-slate-600 dark:text-slate-300 dark:hover:border-teal-400 dark:hover:text-teal-300"
+                        >
+                          {wrCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                          {wrCopied ? t("Copied", "Copy হয়েছে") : t("Copy fix list", "Fix list copy করো")}
+                        </button>
+                      )}
+                    </div>
+                    <ul className="mt-3 space-y-2">
+                      {wrReport.findings.map((f, i) => (
+                        <li
+                          key={i}
+                          className={`rounded-xl border p-3 text-sm ${
+                            f.severity === "error"
+                              ? "border-red-200 bg-red-50 dark:border-red-500/30 dark:bg-red-500/10"
+                              : "border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10"
+                          }`}
+                        >
+                          <p className="font-semibold text-slate-800 dark:text-slate-100">
+                            {f.message[lang]}
+                            {f.count && f.count > 1 ? ` (${f.count}×)` : ""}
+                          </p>
+                          {f.suggestions && f.suggestions.length > 0 && (
+                            <p className="mt-1 text-[#0e7c7b] dark:text-teal-300">
+                              {t("Suggestion: ", "Suggestion: ")}
+                              <strong>{f.suggestions.join(" / ")}</strong>
+                            </p>
+                          )}
+                          <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                            {f.context}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </section>
 
       <footer className="border-t border-slate-200 bg-white py-6 dark:border-slate-700/60 dark:bg-[#0b1f3a]">
         <p className="text-center text-xs text-slate-500 dark:text-slate-400">
-          NLens — ATS Resume Checker · {t("Phase 3: Account + History + GitHub/Portfolio/Consistency", "Phase 3: Account + History + GitHub/Portfolio/তথ্যের মিল")} ·{" "}
+          NLens — ATS Resume Checker · {t("Phase 4: AI rewrite + Spelling/Grammar + Resume Builder", "Phase 4: AI rewrite + বানান/ব্যাকরণ + Resume Builder")} ·{" "}
           {t("Scores are estimates, not a job guarantee.", "Scoreগুলো estimate, চাকরির প্রতিশ্রুতি না।")}
         </p>
       </footer>

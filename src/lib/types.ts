@@ -40,6 +40,7 @@ export interface AtsReport {
   priorityFixes: PriorityFix[];
   parsedText: string;
   jobMatch?: JobMatch;
+  weakBullets?: string[];
   stats: {
     words: number;
     pages: number | null;
@@ -87,6 +88,7 @@ export interface SessionUser {
 export interface AppConfig {
   demoMode: boolean;
   googleEnabled: boolean;
+  aiEnabled?: boolean;
 }
 
 export interface CategoryScore {
@@ -162,4 +164,60 @@ export interface PortfolioReport extends ToolReport {
 export interface ConsistencyReport extends ToolReport {
   mismatches: LocalizedText[];
   profile: { login: string; htmlUrl: string } | null;
+}
+
+// ---- Phase 4 ----
+
+export interface RewriteOption {
+  text: string;
+  noteBn: string;
+}
+
+export interface RewriteResult {
+  mode: "ai" | "rule-based";
+  notice: LocalizedText | null;
+  options: RewriteOption[];
+}
+
+export interface WritingFinding {
+  type: string;
+  severity: "error" | "warning";
+  word?: string;
+  count?: number;
+  suggestions?: string[];
+  index: number;
+  context: string;
+  message: LocalizedText;
+}
+
+export interface WritingReport {
+  findings: WritingFinding[];
+  summary: { words: number; spelling: number; grammar: number; total: number };
+}
+
+export interface BuilderEntry {
+  title: string;
+  subtitle: string;
+  dates: string;
+  link: string;
+  tech: string;
+  bullets: string[];
+}
+
+export interface BuilderData {
+  name: string;
+  title: string;
+  location: string;
+  email: string;
+  phone: string;
+  linkedin: string;
+  github: string;
+  portfolio: string;
+  summary: string;
+  skills: { group: string; items: string }[];
+  experience: BuilderEntry[];
+  projects: BuilderEntry[];
+  education: BuilderEntry[];
+  languages: string;
+  certifications: string[];
 }
