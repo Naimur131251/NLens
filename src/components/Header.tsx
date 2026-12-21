@@ -7,15 +7,23 @@ import Logo from "@/components/Logo";
 
 export default function Header() {
   const [dark, setDark] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     setDark(document.documentElement.classList.contains("dark"));
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   function toggleTheme() {
     const next = !dark;
     setDark(next);
-    document.documentElement.classList.toggle("dark", next);
+    const root = document.documentElement;
+    root.classList.add("theme-transition");
+    root.classList.toggle("dark", next);
+    window.setTimeout(() => root.classList.remove("theme-transition"), 400);
     try {
       localStorage.setItem("nlens-theme", next ? "dark" : "light");
     } catch {
@@ -24,13 +32,19 @@ export default function Header() {
   }
 
   const navBtn =
-    "flex items-center gap-1.5 rounded-full border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-600 transition hover:border-[#0e7c7b] hover:text-[#0e7c7b] dark:border-slate-600 dark:text-slate-300 dark:hover:border-teal-400 dark:hover:text-teal-300";
+    "flex items-center gap-1.5 rounded-full border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-600 transition hover:-translate-y-px hover:border-[#0e7c7b] hover:text-[#0e7c7b] active:translate-y-0 dark:border-slate-600 dark:text-slate-300 dark:hover:border-teal-400 dark:hover:text-teal-300";
 
   return (
-    <header className="border-b border-slate-200 bg-white dark:border-slate-700/60 dark:bg-[#0b1f3a]">
+    <header
+      className={`sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur transition-shadow dark:border-slate-700/60 dark:bg-[#0b1f3a]/95 ${
+        scrolled ? "shadow-md shadow-slate-900/5 dark:shadow-black/30" : ""
+      }`}
+    >
       <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3">
         <Link href="/" className="flex items-center gap-2.5">
-          <Logo size={38} />
+          <span className="logo-float inline-flex">
+            <Logo size={38} />
+          </span>
           <div className="leading-tight">
             <p className="text-lg font-extrabold tracking-tight text-[#0b1f3a] dark:text-slate-50">
               NLens

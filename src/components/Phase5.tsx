@@ -144,7 +144,7 @@ export function FakeJobTool() {
 
       {report && (
         <div className="mt-6">
-          <div className={`rounded-2xl border p-5 ${levelStyle[report.riskLevel]}`}>
+          <div className={`anim-pop rounded-2xl border p-5 ${levelStyle[report.riskLevel]}`}>
             <p className="flex items-center gap-2 text-base font-extrabold">
               {report.riskLevel === "low" ? <ShieldCheck className="h-5 w-5" /> : <ShieldAlert className="h-5 w-5" />}
               {levelLabel[report.riskLevel]}
@@ -154,7 +154,7 @@ export function FakeJobTool() {
             </p>
             <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/70 dark:bg-slate-800/70">
               <div
-                className={`h-full rounded-full ${report.riskLevel === "high" ? "bg-red-500" : report.riskLevel === "medium" ? "bg-amber-500" : "bg-emerald-500"}`}
+                className={`anim-bar h-full rounded-full ${report.riskLevel === "high" ? "bg-red-500" : report.riskLevel === "medium" ? "bg-amber-500" : "bg-emerald-500"}`}
                 style={{ width: `${Math.max(report.riskScore, 3)}%` }}
               />
             </div>

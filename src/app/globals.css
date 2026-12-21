@@ -22,3 +22,110 @@ body {
   background: #081426;
   color: #dbe7f5;
 }
+
+/* ---- NLens motion polish (CSS only, phone-light) ---- */
+
+@keyframes nlens-fade-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes nlens-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes nlens-pop-in {
+  from { opacity: 0; transform: scale(0.97) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes nlens-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes nlens-bar-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes nlens-glow-drift {
+  0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.55; }
+  50% { transform: translate(24px, -14px) scale(1.08); opacity: 0.8; }
+}
+
+.anim-fade-rise {
+  animation: nlens-fade-rise 0.55s ease-out both;
+  animation-delay: var(--anim-delay, 0ms);
+}
+.anim-fade-in { animation: nlens-fade-in 0.35s ease-out both; }
+.anim-pop { animation: nlens-pop-in 0.45s ease-out both; }
+.anim-bar {
+  transform-origin: left center;
+  animation: nlens-bar-grow 0.85s ease-out both;
+  animation-delay: var(--anim-delay, 0ms);
+}
+.logo-float { animation: nlens-float 4.5s ease-in-out infinite; }
+
+/* Soft animated glow behind the hero (pure CSS, no blur filters) */
+.hero-glow {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.hero-glow::before,
+.hero-glow::after {
+  content: "";
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(14, 124, 123, 0.22), rgba(14, 124, 123, 0) 70%);
+  animation: nlens-glow-drift 9s ease-in-out infinite;
+}
+.hero-glow::before { width: 420px; height: 420px; top: -160px; left: 6%; }
+.hero-glow::after {
+  width: 360px; height: 360px; top: -120px; right: 4%;
+  animation-delay: -4.5s;
+  background: radial-gradient(circle, rgba(11, 31, 58, 0.16), rgba(11, 31, 58, 0) 70%);
+}
+.dark .hero-glow::after {
+  background: radial-gradient(circle, rgba(45, 212, 191, 0.14), rgba(45, 212, 191, 0) 70%);
+}
+
+/* Scroll reveal (IntersectionObserver adds .reveal-visible once) */
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.55s ease-out, transform 0.55s ease-out;
+}
+.reveal-visible { opacity: 1; transform: translateY(0); }
+
+/* Card / button hover lift — real hover devices only, never on touch */
+@media (hover: hover) {
+  .hover-lift { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+  .hover-lift:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px -12px rgba(11, 31, 58, 0.35);
+  }
+}
+
+/* Smooth color change while toggling theme (class added briefly by Header) */
+.theme-transition,
+.theme-transition *,
+.theme-transition *::before,
+.theme-transition *::after {
+  transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease !important;
+}
+
+/* Score ring stroke sweep */
+.score-ring { transition: stroke-dasharray 1s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .anim-fade-rise, .anim-fade-in, .anim-pop, .anim-bar, .logo-float,
+  .hero-glow::before, .hero-glow::after {
+    animation: none !important;
+  }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .hover-lift, .score-ring { transition: none; }
+  .theme-transition, .theme-transition *,
+  .theme-transition *::before, .theme-transition *::after {
+    transition: none !important;
+  }
+}

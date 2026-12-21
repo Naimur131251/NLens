@@ -7,6 +7,7 @@ import {
   Import, Loader2, Gauge,
 } from "lucide-react";
 import Header from "@/components/Header";
+import Footer from "@/components/Footer";
 import { ScoreCircle } from "@/components/Report";
 import { ImproveButton } from "@/components/Rewrite";
 import { apiFetch } from "@/lib/api";
@@ -17,9 +18,9 @@ const inputCls =
   "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-[#0e7c7b] focus:ring-2 focus:ring-teal-100 dark:border-slate-600 dark:bg-[#0a1c30] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-teal-400 dark:focus:ring-teal-500/20";
 const labelCls = "mb-1 block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400";
 const sectionCard =
-  "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700/60 dark:bg-[#0e2238]";
+  "anim-fade-rise hover-lift rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700/60 dark:bg-[#0e2238]";
 const smallBtn =
-  "flex items-center gap-1 rounded-full border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:border-[#0e7c7b] hover:text-[#0e7c7b] disabled:opacity-40 dark:border-slate-600 dark:text-slate-300 dark:hover:border-teal-400 dark:hover:text-teal-300";
+  "flex items-center gap-1 rounded-full border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:-translate-y-px hover:border-[#0e7c7b] active:translate-y-0 active:scale-[0.98] hover:text-[#0e7c7b] disabled:opacity-40 dark:border-slate-600 dark:text-slate-300 dark:hover:border-teal-400 dark:hover:text-teal-300";
 
 type EntryKey = "experience" | "projects" | "education";
 
@@ -318,10 +319,13 @@ export default function BuilderPage() {
     <main className="min-h-screen">
       <Header />
       <section className="mx-auto w-full max-w-6xl px-4 pb-16 pt-8">
-        <h1 className="text-center text-3xl font-extrabold tracking-tight text-[#0b1f3a] dark:text-slate-50">
+        <h1 className="anim-fade-rise text-center text-3xl font-extrabold tracking-tight text-[#0b1f3a] dark:text-slate-50">
           {"Resume Builder"}
         </h1>
-        <p className="mx-auto mt-2 max-w-2xl text-center text-sm text-slate-600 dark:text-slate-300">
+        <p
+          className="anim-fade-rise mx-auto mt-2 max-w-2xl text-center text-sm text-slate-600 dark:text-slate-300"
+          style={{ "--anim-delay": "120ms" } as React.CSSProperties}
+        >
           {"Fill the form, watch the ATS-friendly preview, improve weak bullets, then download a clean text-based PDF that ATS can read. Your draft auto-saves in this browser only."}
         </p>
 
@@ -457,8 +461,8 @@ export default function BuilderPage() {
           </div>
 
           {/* Preview + actions */}
-          <div className="space-y-6 lg:sticky lg:top-4">
-            <div className="rounded-2xl bg-white p-7 shadow-md ring-1 ring-slate-200 dark:ring-slate-700">
+          <div className="space-y-6 lg:sticky lg:top-20">
+            <div className="anim-pop rounded-2xl bg-white p-7 shadow-md ring-1 ring-slate-200 transition-shadow duration-300 hover:shadow-lg dark:ring-slate-700">
               <p className="text-[22px] font-extrabold leading-tight text-slate-900">
                 {data.name || "Your Name"}
               </p>
@@ -532,7 +536,7 @@ export default function BuilderPage() {
               <button
                 onClick={() => void downloadPdf()}
                 disabled={downloading}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0e7c7b] px-4 py-3.5 text-base font-bold text-white transition hover:bg-[#0a6363] disabled:opacity-60 dark:bg-teal-500 dark:text-[#081426] dark:hover:bg-teal-400"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0e7c7b] px-4 py-3.5 text-base font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0a6363] hover:shadow-md active:translate-y-0 active:scale-[0.99] disabled:opacity-60 dark:bg-teal-500 dark:text-[#081426] dark:hover:bg-teal-400"
               >
                 {downloading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}
                 {"Download PDF"}
@@ -540,7 +544,7 @@ export default function BuilderPage() {
               <button
                 onClick={() => void checkThisResume()}
                 disabled={checking}
-                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold text-slate-700 transition hover:border-[#0e7c7b] hover:text-[#0e7c7b] disabled:opacity-60 dark:border-slate-600 dark:text-slate-200 dark:hover:border-teal-400 dark:hover:text-teal-300"
+                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold text-slate-700 transition hover:-translate-y-0.5 hover:border-[#0e7c7b] hover:text-[#0e7c7b] active:translate-y-0 active:scale-[0.99] disabled:opacity-60 dark:border-slate-600 dark:text-slate-200 dark:hover:border-teal-400 dark:hover:text-teal-300"
               >
                 {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Gauge className="h-4 w-4" />}
                 {"Check this resume with NLens"}
@@ -579,12 +583,7 @@ export default function BuilderPage() {
           </div>
         </div>
       </section>
-      <footer className="border-t border-slate-200 bg-white py-6 dark:border-slate-700/60 dark:bg-[#0b1f3a]">
-        <p className="text-center text-xs text-slate-500 dark:text-slate-400">
-          NLens — ATS Resume Checker · {"Phase 4: AI rewrite + Spelling/Grammar + Resume Builder"} ·{" "}
-          {"Scores are estimates, not a job guarantee."}
-        </p>
-      </footer>
+      <Footer />
     </main>
   );
 }

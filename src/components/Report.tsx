@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import { CheckCircle2, AlertTriangle, XCircle, Eye, Wrench, Target, ShieldAlert } from "lucide-react";
 import type { AtsCategory, AtsCheck, AtsReport, CheckStatus, PriorityFix, ToolReport } from "@/lib/types";
 import { ImproveButton } from "@/components/Rewrite";
@@ -11,7 +13,7 @@ const STATUS_ICON: Record<CheckStatus, React.ReactNode> = {
   fail: <XCircle className="h-5 w-5 shrink-0 text-red-500" />,
 };
 
-const card = "rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 dark:border-slate-700/60 dark:bg-[#0e2238]";
+const card = "anim-fade-rise rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 dark:border-slate-700/60 dark:bg-[#0e2238]";
 const heading = "text-lg font-bold text-[#0b1f3a] dark:text-slate-50";
 
 function scoreLabel(score: number) {
@@ -21,10 +23,32 @@ function scoreLabel(score: number) {
   return "Weak — start with the fixes below";
 }
 
+function useCountUp(target: number) {
+  const [value, setValue] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setValue(target);
+      return;
+    }
+    let raf = 0;
+    const start = performance.now();
+    const duration = 900;
+    const tick = (now: number) => {
+      const t = Math.min((now - start) / duration, 1);
+      setValue(Math.round(target * (1 - Math.pow(1 - t, 3))));
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target]);
+  return value;
+}
+
 export function ScoreCircle({ score, label }: { score: number; label?: string }) {
   const r = 52;
   const circumference = 2 * Math.PI * r;
-  const filled = (score / 100) * circumference;
+  const shown = useCountUp(score);
+  const filled = (shown / 100) * circumference;
   const color = score >= 85 ? "#059669" : score >= 70 ? "#0e7c7b" : score >= 50 ? "#d97706" : "#dc2626";
   return (
     <div className="flex flex-col items-center">
@@ -40,10 +64,11 @@ export function ScoreCircle({ score, label }: { score: number; label?: string })
             strokeWidth="10"
             strokeLinecap="round"
             strokeDasharray={`${filled} ${circumference}`}
+            className="score-ring"
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-4xl font-extrabold text-[#0b1f3a] dark:text-slate-50">{score}</span>
+          <span className="text-4xl font-extrabold text-[#0b1f3a] dark:text-slate-50">{shown}</span>
           <span className="text-xs font-medium text-slate-500 dark:text-slate-400">/ 100</span>
         </div>
       </div>
@@ -57,7 +82,7 @@ export function ScoreCircle({ score, label }: { score: number; label?: string })
 function CategoryBars({ categories }: { categories: AtsCategory[] }) {
   return (
     <div className="space-y-3">
-      {categories.map((cat) => (
+      {categories.map((cat, i) => (
         <div key={cat.id}>
           <div className="mb-1 flex items-center justify-between text-sm">
             <span className="font-medium text-slate-700 dark:text-slate-300">{cat.title}</span>
@@ -67,8 +92,13 @@ function CategoryBars({ categories }: { categories: AtsCategory[] }) {
           </div>
           <div className="h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700/60">
             <div
-              className="h-full rounded-full bg-[#0e7c7b] transition-all dark:bg-teal-400"
-              style={{ width: `${(cat.points / cat.max) * 100}%` }}
+              className="anim-bar h-full rounded-full bg-[#0e7c7b] dark:bg-teal-400"
+              style={
+                {
+                  width: `${(cat.points / cat.max) * 100}%`,
+                  "--anim-delay": `${i * 90}ms`,
+                } as React.CSSProperties
+              }
             />
           </div>
         </div>
@@ -109,8 +139,12 @@ function PriorityFixList({ fixes }: { fixes: PriorityFix[] }) {
 function CheckList({ checks }: { checks: AtsCheck[] }) {
   return (
     <ul className="mt-4 divide-y divide-slate-100 dark:divide-slate-700/50">
-      {checks.map((check) => (
-        <li key={check.id} className="flex gap-3 py-3">
+      {checks.map((check, i) => (
+        <li
+          key={check.id}
+          className="anim-fade-rise flex gap-3 py-3"
+          style={{ "--anim-delay": `${Math.min(i, 10) * 45}ms` } as React.CSSProperties}
+        >
           {STATUS_ICON[check.status]}
           <div className="flex-1 text-sm">
             <div className="flex flex-wrap items-baseline justify-between gap-2">

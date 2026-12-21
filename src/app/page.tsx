@@ -1,12 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   UploadCloud, FileText, Type, Sparkles, ShieldCheck, Loader2, X,
   ChevronDown, Target, Mail, FileSignature, Github, Globe, Scale,
   Wand2, SpellCheck, Copy, Check, ShieldAlert, Route, MessagesSquare,
 } from "lucide-react";
 import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import Reveal from "@/components/Reveal";
 import Report, { ToolReportView } from "@/components/Report";
 import { RewriteOptions, fetchRewrite } from "@/components/Rewrite";
 import { FakeJobTool, InterviewTool, SkillGapTool } from "@/components/Phase5";
@@ -33,6 +35,16 @@ export default function Home() {
   const [jobDescription, setJobDescription] = useState("");
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [slowServer, setSlowServer] = useState(false);
+
+  useEffect(() => {
+    if (!loading) {
+      setSlowServer(false);
+      return;
+    }
+    const t = window.setTimeout(() => setSlowServer(true), 8000);
+    return () => window.clearTimeout(t);
+  }, [loading]);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<AtsReport | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -322,15 +334,15 @@ export default function Home() {
   }
 
   const tabBtn = (active: boolean) =>
-    `flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+    `flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:-translate-y-px active:translate-y-0 active:scale-[0.99] ${
       active
         ? "bg-[#0b1f3a] text-white dark:bg-teal-500 dark:text-[#081426]"
         : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-700/40 dark:text-slate-300 dark:hover:bg-slate-700/70"
     }`;
   const sampleBtn =
-    "mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-[#0e7c7b] hover:text-[#0e7c7b] disabled:opacity-60 dark:border-slate-600 dark:text-slate-200 dark:hover:border-teal-400 dark:hover:text-teal-300";
+    "mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:border-[#0e7c7b] active:translate-y-0 active:scale-[0.99] hover:text-[#0e7c7b] disabled:opacity-60 dark:border-slate-600 dark:text-slate-200 dark:hover:border-teal-400 dark:hover:text-teal-300";
   const primaryBtn =
-    "mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0e7c7b] px-4 py-3.5 text-base font-bold text-white transition hover:bg-[#0a6363] disabled:opacity-60 dark:bg-teal-500 dark:text-[#081426] dark:hover:bg-teal-400";
+    "mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0e7c7b] px-4 py-3.5 text-base font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0a6363] hover:shadow-md active:translate-y-0 active:scale-[0.99] disabled:opacity-60 dark:bg-teal-500 dark:text-[#081426] dark:hover:bg-teal-400";
   const errorBox =
     "mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:bg-red-500/10 dark:text-red-300";
 
@@ -339,17 +351,24 @@ export default function Home() {
       <Header />
 
       {/* Hero + checker */}
-      <section className="mx-auto w-full max-w-5xl px-4 pb-10 pt-10 sm:pt-14">
-        <div className="text-center">
-          <h1 className="text-3xl font-extrabold tracking-tight text-[#0b1f3a] dark:text-slate-50 sm:text-4xl">
+      <section id="checker" className="relative mx-auto w-full max-w-5xl scroll-mt-20 px-4 pb-10 pt-10 sm:pt-14">
+        <div className="hero-glow" aria-hidden="true" />
+        <div className="relative text-center">
+          <h1 className="anim-fade-rise text-3xl font-extrabold tracking-tight text-[#0b1f3a] dark:text-slate-50 sm:text-4xl">
             See your resume through ATS eyes
           </h1>
-          <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:text-base">
+          <p
+            className="anim-fade-rise mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:text-base"
+            style={{ "--anim-delay": "120ms" } as React.CSSProperties}
+          >
             {"Upload your resume and get an instant ATS score — what is working, what is costing you points, and exactly how to fix it. Add a job description to also get a separate Job Match Score."}
           </p>
         </div>
 
-        <div className="mx-auto mt-8 max-w-2xl rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-700/60 dark:bg-[#0e2238]">
+        <div
+          className="anim-fade-rise relative mx-auto mt-8 max-w-2xl rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-700/60 dark:bg-[#0e2238]"
+          style={{ "--anim-delay": "240ms" } as React.CSSProperties}
+        >
           <div className="flex gap-2">
             <button onClick={() => setTab("upload")} className={tabBtn(tab === "upload")}>
               <UploadCloud className="h-4 w-4" /> {"Upload file"}
@@ -470,6 +489,12 @@ export default function Home() {
                 : "Check my resume"}
           </button>
 
+          {loading && slowServer && (
+            <p className="anim-fade-in mt-3 text-center text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+              {"Waking up the server — the first check can take up to a minute. Hang tight."}
+            </p>
+          )}
+
           <button onClick={trySample} disabled={loading} className={sampleBtn}>
             <Sparkles className="h-4 w-4" />
             {"Try sample resume + job match"}
@@ -483,10 +508,11 @@ export default function Home() {
 
         {/* How it works */}
         <div className="mx-auto mt-8 grid max-w-3xl gap-3 text-center sm:grid-cols-3">
-          {["1. Upload or paste", "2. Get your ATS scores", "3. Fix, then check again"].map((step) => (
+          {["1. Upload or paste", "2. Get your ATS scores", "3. Fix, then check again"].map((step, i) => (
             <div
               key={step}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-[#0b1f3a] dark:border-slate-700/60 dark:bg-[#0e2238] dark:text-slate-100"
+              className="anim-fade-rise hover-lift rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-[#0b1f3a] dark:border-slate-700/60 dark:bg-[#0e2238] dark:text-slate-100"
+              style={{ "--anim-delay": `${360 + i * 110}ms` } as React.CSSProperties}
             >
               {step}
             </div>
@@ -497,8 +523,9 @@ export default function Home() {
       {report && <Report report={report} />}
 
       {/* Phase 2 tools: cover letter + application email */}
-      <section className="mx-auto w-full max-w-5xl px-4 pb-16">
+      <section id="tools" className="mx-auto w-full max-w-5xl scroll-mt-20 px-4 pb-16">
         <div className="mx-auto max-w-2xl">
+          <Reveal>
           <h2 className="text-center text-2xl font-extrabold tracking-tight text-[#0b1f3a] dark:text-slate-50">
             {"More checks"}
           </h2>
@@ -506,6 +533,8 @@ export default function Home() {
             {"A strong resume can still lose to a weak cover letter, email, GitHub or portfolio — or to spelling mistakes and weak bullets. Check and fix all of it here."}
           </p>
 
+          </Reveal>
+          <Reveal delay={120}>
           <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-700/60 dark:bg-[#0e2238]">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               <button onClick={() => setTool("cover")} className={tabBtn(tool === "cover")}>
@@ -540,6 +569,7 @@ export default function Home() {
               </button>
             </div>
 
+            <div key={tool} className="anim-fade-in">
             {tool === "cover" && (
               <div className="mt-4">
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -958,16 +988,13 @@ export default function Home() {
                 jobDescription={jobDescription}
               />
             )}
+            </div>
           </div>
+          </Reveal>
         </div>
       </section>
 
-      <footer className="border-t border-slate-200 bg-white py-6 dark:border-slate-700/60 dark:bg-[#0b1f3a]">
-        <p className="text-center text-xs text-slate-500 dark:text-slate-400">
-          NLens — ATS Resume Checker · {"Phase 5: Fake job check + Skill roadmap + Interview practice"} ·{" "}
-          {"Scores are estimates, not a job guarantee."}
-        </p>
-      </footer>
+      <Footer />
     </main>
   );
 }
