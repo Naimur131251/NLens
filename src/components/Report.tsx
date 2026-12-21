@@ -138,11 +138,13 @@ export function ToolReportView({
   lang,
   titleEn,
   titleBn,
+  subtitle,
 }: {
   report: ToolReport;
   lang: Lang;
   titleEn: string;
   titleBn: string;
+  subtitle?: string;
 }) {
   const t = (en: string, bn: string) => (lang === "bn" ? bn : en);
   return (
@@ -156,7 +158,7 @@ export function ToolReportView({
               {scoreLabel(report.score, lang)}
             </p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              {report.stats.words} {t("words", "শব্দ")}
+              {subtitle ?? `${report.stats.words} ${t("words", "শব্দ")}`}
             </p>
           </div>
         </div>
@@ -321,7 +323,8 @@ export default function Report({ report, lang }: { report: AtsReport; lang: Lang
         </div>
       ))}
 
-      {/* What ATS sees */}
+      {/* What ATS sees (hidden for saved reports — resume text is not stored) */}
+      {report.parsedText ? (
       <div className={`mt-6 ${card}`}>
         <h3 className={`flex items-center gap-2 ${heading}`}>
           <Eye className="h-5 w-5 text-[#0e7c7b] dark:text-teal-300" />
@@ -337,6 +340,14 @@ export default function Report({ report, lang }: { report: AtsReport; lang: Lang
           {report.parsedText}
         </pre>
       </div>
+      ) : (
+        <p className="mt-6 text-center text-xs text-slate-500 dark:text-slate-400">
+          {t(
+            "Saved report — your resume text was not stored, so the “What ATS sees” preview is only shown right after a check.",
+            "Saved report — resume-এর লেখা save করা হয়নি, তাই “ATS যা দেখছে” preview শুধু check-এর পরপরই দেখা যায়।"
+          )}
+        </p>
+      )}
 
       <p className="mt-6 text-center text-xs text-slate-500 dark:text-slate-400">
         {t(

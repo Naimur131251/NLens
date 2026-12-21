@@ -1,19 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import Link from "next/link";
 import {
   UploadCloud, FileText, Type, Sparkles, ShieldCheck, Loader2, X,
-  Sun, Moon, ChevronDown, Target, Mail, FileSignature,
+  ChevronDown, Target, Mail, FileSignature, Github, Globe, Scale, CheckCircle2,
 } from "lucide-react";
-import Logo from "@/components/Logo";
+import Header from "@/components/Header";
 import Report, { ToolReportView } from "@/components/Report";
+import { apiFetch } from "@/lib/api";
 import {
   SAMPLE_RESUME, SAMPLE_JOB_DESCRIPTION, SAMPLE_COVER_LETTER,
   SAMPLE_EMAIL_SUBJECT, SAMPLE_EMAIL_BODY,
 } from "@/lib/sample";
-import type { AtsReport, Lang, ToolReport } from "@/lib/types";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+import type {
+  AtsReport, ConsistencyReport, GitHubReport, Lang, PortfolioReport,
+  SessionUser, ToolReport,
+} from "@/lib/types";
 
 const inputCls =
   "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-[#0e7c7b] focus:ring-2 focus:ring-teal-100 dark:border-slate-600 dark:bg-[#0a1c30] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-teal-400 dark:focus:ring-teal-500/20";
@@ -22,7 +25,8 @@ const textareaCls =
 
 export default function Home() {
   const [lang, setLang] = useState<Lang>("en");
-  const [dark, setDark] = useState(false);
+  const [user, setUser] = useState<SessionUser | null>(null);
+  const [savedNotice, setSavedNotice] = useState(false);
   const [tab, setTab] = useState<"upload" | "paste">("upload");
   const [file, setFile] = useState<File | null>(null);
   const [text, setText] = useState("");
@@ -34,8 +38,8 @@ export default function Home() {
   const [report, setReport] = useState<AtsReport | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Cover letter tool
-  const [tool, setTool] = useState<"cover" | "email">("cover");
+  // Phase 2 + 3 tools
+  const [tool, setTool] = useState<"cover" | "email" | "github" | "portfolio" | "consistency">("cover");
   const [clText, setClText] = useState("");
   const [clTitle, setClTitle] = useState("");
   const [clCompany, setClCompany] = useState("");
@@ -51,22 +55,27 @@ export default function Home() {
   const [emError, setEmError] = useState<string | null>(null);
   const [emReport, setEmReport] = useState<ToolReport | null>(null);
 
+  // GitHub tool
+  const [ghUsername, setGhUsername] = useState("");
+  const [ghLoading, setGhLoading] = useState(false);
+  const [ghError, setGhError] = useState<string | null>(null);
+  const [ghReport, setGhReport] = useState<GitHubReport | null>(null);
+
+  // Portfolio tool
+  const [pfUrl, setPfUrl] = useState("");
+  const [pfLoading, setPfLoading] = useState(false);
+  const [pfError, setPfError] = useState<string | null>(null);
+  const [pfReport, setPfReport] = useState<PortfolioReport | null>(null);
+
+  // Consistency tool
+  const [consResume, setConsResume] = useState("");
+  const [consLinkedIn, setConsLinkedIn] = useState("");
+  const [consGitHub, setConsGitHub] = useState("");
+  const [consLoading, setConsLoading] = useState(false);
+  const [consError, setConsError] = useState<string | null>(null);
+  const [consReport, setConsReport] = useState<ConsistencyReport | null>(null);
+
   const t = (en: string, bn: string) => (lang === "bn" ? bn : en);
-
-  useEffect(() => {
-    setDark(document.documentElement.classList.contains("dark"));
-  }, []);
-
-  function toggleTheme() {
-    const next = !dark;
-    setDark(next);
-    document.documentElement.classList.toggle("dark", next);
-    try {
-      localStorage.setItem("nlens-theme", next ? "dark" : "light");
-    } catch {
-      // storage unavailable — theme still applies for this visit
-    }
-  }
 
   function pickFile(f: File | null) {
     setError(null);
@@ -85,6 +94,7 @@ export default function Home() {
 
   async function runCheck(overrideText?: string, overrideJd?: string) {
     setError(null);
+    setSavedNotice(false);
     setLoading(true);
     const jd = (overrideJd ?? jobDescription).trim();
     try {
@@ -95,7 +105,7 @@ export default function Home() {
           setError(t("Please paste your full resume text first.", "আগে পুরো resume-এর লেখা paste করো।"));
           return;
         }
-        res = await fetch(`${API_URL}/api/check`, {
+        res = await apiFetch("/api/check", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text: body, ...(jd ? { jobDescription: jd } : {}) }),
@@ -108,7 +118,7 @@ export default function Home() {
         const form = new FormData();
         form.append("resume", file);
         if (jd) form.append("jobDescription", jd);
-        res = await fetch(`${API_URL}/api/check`, { method: "POST", body: form });
+        res = await apiFetch("/api/check", { method: "POST", body: form });
       }
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.ok) {
@@ -120,6 +130,7 @@ export default function Home() {
         return;
       }
       setReport(data.report as AtsReport);
+      setSavedNotice(Boolean(data.savedReportId));
       setTimeout(() => {
         document.getElementById("report")?.scrollIntoView({ behavior: "smooth" });
       }, 50);
@@ -151,7 +162,7 @@ export default function Home() {
     try {
       const res =
         kind === "cover"
-          ? await fetch(`${API_URL}/api/check-cover-letter`, {
+          ? await apiFetch("/api/check-cover-letter", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
@@ -161,7 +172,7 @@ export default function Home() {
                 ...(clUseJd && jobDescription.trim() ? { jobDescription } : {}),
               }),
             })
-          : await fetch(`${API_URL}/api/check-email`, {
+          : await apiFetch("/api/check-email", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ subject: emSubject, body: emBody }),
@@ -189,6 +200,67 @@ export default function Home() {
     }
   }
 
+  async function runProfileTool(kind: "github" | "portfolio" | "consistency") {
+    const setErr = kind === "github" ? setGhError : kind === "portfolio" ? setPfError : setConsError;
+    const setLoad = kind === "github" ? setGhLoading : kind === "portfolio" ? setPfLoading : setConsLoading;
+    setErr(null);
+    setLoad(true);
+    try {
+      let res: Response;
+      if (kind === "github") {
+        // If a resume check was just done, send its detected skills so the
+        // GitHub report can say how many are evidenced there.
+        const resumeSkills = report
+          ? [...new Set(
+              (report.jobMatch?.matchedKeywords.map((k) => k.name) || [])
+            )]
+          : [];
+        res = await apiFetch("/api/check-github", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: ghUsername, resumeSkills }),
+        });
+      } else if (kind === "portfolio") {
+        res = await apiFetch("/api/check-portfolio", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: pfUrl }),
+        });
+      } else {
+        res = await apiFetch("/api/check-consistency", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            resumeText: consResume.trim() || report?.parsedText || text,
+            linkedinText: consLinkedIn,
+            githubUsername: consGitHub,
+          }),
+        });
+      }
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        setErr(
+          lang === "bn"
+            ? data?.errorBn || "কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করো।"
+            : data?.error || "Something went wrong. Please try again."
+        );
+        return;
+      }
+      if (kind === "github") setGhReport(data.report as GitHubReport);
+      else if (kind === "portfolio") setPfReport(data.report as PortfolioReport);
+      else setConsReport(data.report as ConsistencyReport);
+    } catch {
+      setErr(
+        t(
+          "Could not reach the NLens server. Make sure the server is running on port 5000.",
+          "NLens server-এ পৌঁছানো যাচ্ছে না। Server 5000 port-এ চলছে কিনা দেখো।"
+        )
+      );
+    } finally {
+      setLoad(false);
+    }
+  }
+
   const tabBtn = (active: boolean) =>
     `flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
       active
@@ -204,42 +276,7 @@ export default function Home() {
 
   return (
     <main className="min-h-screen">
-      {/* Header */}
-      <header className="border-b border-slate-200 bg-white dark:border-slate-700/60 dark:bg-[#0b1f3a]">
-        <div className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-2.5">
-            <Logo size={38} />
-            <div className="leading-tight">
-              <p className="text-lg font-extrabold tracking-tight text-[#0b1f3a] dark:text-slate-50">NLens</p>
-              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">ATS Resume Checker</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={toggleTheme}
-              aria-label={dark ? t("Switch to light theme", "Light theme-এ যাও") : t("Switch to dark theme", "Dark theme-এ যাও")}
-              title={dark ? t("Light theme", "Light theme") : t("Dark theme", "Dark theme")}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 text-slate-600 transition hover:border-[#0e7c7b] hover:text-[#0e7c7b] dark:border-slate-600 dark:text-amber-300 dark:hover:border-teal-400"
-            >
-              {dark ? <Sun className="h-4.5 w-4.5" /> : <Moon className="h-4.5 w-4.5" />}
-            </button>
-            <div className="flex overflow-hidden rounded-full border border-slate-300 text-sm font-semibold dark:border-slate-600">
-              <button
-                onClick={() => setLang("en")}
-                className={`px-3.5 py-1.5 ${lang === "en" ? "bg-[#0b1f3a] text-white dark:bg-teal-500 dark:text-[#081426]" : "bg-white text-slate-600 dark:bg-transparent dark:text-slate-300"}`}
-              >
-                EN
-              </button>
-              <button
-                onClick={() => setLang("bn")}
-                className={`px-3.5 py-1.5 ${lang === "bn" ? "bg-[#0b1f3a] text-white dark:bg-teal-500 dark:text-[#081426]" : "bg-white text-slate-600 dark:bg-transparent dark:text-slate-300"}`}
-              >
-                বাংলা
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
+      <Header lang={lang} setLang={setLang} onSession={(u) => setUser(u)} />
 
       {/* Hero + checker */}
       <section className="mx-auto w-full max-w-5xl px-4 pb-10 pt-10 sm:pt-14">
@@ -386,10 +423,15 @@ export default function Home() {
 
           <p className="mt-4 flex items-start justify-center gap-1.5 text-center text-xs leading-relaxed text-slate-500 dark:text-slate-400">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0e7c7b] dark:text-teal-300" />
-            {t(
-              "Privacy: your file is processed in memory only and is never saved on the server or in any database. No login needed.",
-              "Privacy: তোমার file শুধু memory-তে process হয়, server বা database-এ কখনো save হয় না। Login লাগবে না।"
-            )}
+            {user
+              ? t(
+                  "Privacy: your file and resume text are never saved. Logged in, only the report (scores + checks) is saved to your history.",
+                  "Privacy: তোমার file আর resume-এর লেখা কখনো save হয় না। Login করা থাকলে শুধু report (score + check) history-তে save হয়।"
+                )
+              : t(
+                  "Privacy: your file is processed in memory only and is never saved. No login needed — log in only if you want check history and version compare.",
+                  "Privacy: তোমার file শুধু memory-তে process হয়, কখনো save হয় না। Login লাগবে না — history আর version তুলনা চাইলে login করো।"
+                )}
           </p>
         </div>
 
@@ -410,6 +452,15 @@ export default function Home() {
         </div>
       </section>
 
+      {report && savedNotice && (
+        <p className="mx-auto flex max-w-2xl items-center justify-center gap-2 px-4 pb-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+          <CheckCircle2 className="h-4 w-4" />
+          {t("Saved to your history.", "তোমার history-তে save হয়েছে।")}{" "}
+          <Link href="/history" className="underline">
+            {t("View / compare versions", "দেখো / version তুলনা করো")}
+          </Link>
+        </p>
+      )}
       {report && <Report report={report} lang={lang} />}
 
       {/* Phase 2 tools: cover letter + application email */}
@@ -420,22 +471,31 @@ export default function Home() {
           </h2>
           <p className="mt-2 text-center text-sm text-slate-600 dark:text-slate-300">
             {t(
-              "A strong resume can still lose to a weak cover letter or email. Check both here — same rule-based scoring, nothing is saved.",
-              "ভালো resume-ও দুর্বল cover letter বা email-এর জন্য বাদ পড়তে পারে। দুটোই এখানে check করো — একই rule-based score, কিছুই save হয় না।"
+              "A strong resume can still lose to a weak cover letter, email, GitHub or portfolio — or to mismatched information between them. Check all of it here — same rule-based scoring.",
+              "ভালো resume-ও দুর্বল cover letter, email, GitHub বা portfolio-র জন্য, অথবা এগুলোর মধ্যে তথ্যের গরমিলের জন্য বাদ পড়তে পারে। সবই এখানে check করো — একই rule-based score।"
             )}
           </p>
 
           <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-700/60 dark:bg-[#0e2238]">
-            <div className="flex gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               <button onClick={() => setTool("cover")} className={tabBtn(tool === "cover")}>
                 <FileSignature className="h-4 w-4" /> {t("Cover letter", "Cover letter")}
               </button>
               <button onClick={() => setTool("email")} className={tabBtn(tool === "email")}>
-                <Mail className="h-4 w-4" /> {t("Application email", "Application email")}
+                <Mail className="h-4 w-4" /> {t("Email", "Email")}
+              </button>
+              <button onClick={() => setTool("github")} className={tabBtn(tool === "github")}>
+                <Github className="h-4 w-4" /> GitHub
+              </button>
+              <button onClick={() => setTool("portfolio")} className={tabBtn(tool === "portfolio")}>
+                <Globe className="h-4 w-4" /> {t("Portfolio", "Portfolio")}
+              </button>
+              <button onClick={() => setTool("consistency")} className={tabBtn(tool === "consistency")}>
+                <Scale className="h-4 w-4" /> {t("Consistency", "তথ্যের মিল")}
               </button>
             </div>
 
-            {tool === "cover" ? (
+            {tool === "cover" && (
               <div className="mt-4">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <input
@@ -496,7 +556,8 @@ export default function Home() {
                   />
                 )}
               </div>
-            ) : (
+            )}
+            {tool === "email" && (
               <div className="mt-4">
                 <input
                   value={emSubject}
@@ -537,13 +598,178 @@ export default function Home() {
                 )}
               </div>
             )}
+            {tool === "github" && (
+              <div className="mt-4">
+                <p className="mb-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                  {t(
+                    "Recruiters open your GitHub. We check your public profile, top repos, READMEs, activity and skill signals. Pinned repos are not visible via GitHub's public API, so your top repos by stars/recent activity are checked instead.",
+                    "Recruiter-রা তোমার GitHub খোলেন। Public profile, সেরা repo, README, সক্রিয়তা আর skill-এর প্রমাণ check করা হয়। Pinned repo GitHub-এর public API-তে দেখা যায় না, তাই star/সাম্প্রতিক কাজ অনুযায়ী সেরা repoগুলো check হয়।"
+                  )}
+                </p>
+                <input
+                  value={ghUsername}
+                  onChange={(e) => setGhUsername(e.target.value)}
+                  placeholder={t("GitHub username or profile link, e.g. Naimur131251", "GitHub username বা profile link, যেমন Naimur131251")}
+                  className={inputCls}
+                />
+                {ghError && <p className={errorBox}>{ghError}</p>}
+                <button onClick={() => void runProfileTool("github")} disabled={ghLoading} className={primaryBtn}>
+                  {ghLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
+                  {ghLoading ? t("Checking GitHub…", "GitHub check হচ্ছে…") : t("Check GitHub profile", "GitHub profile check করো")}
+                </button>
+                {ghReport && (
+                  <>
+                    <ToolReportView
+                      report={ghReport}
+                      lang={lang}
+                      titleEn="GitHub Profile Score"
+                      titleBn="GitHub Profile Score"
+                      subtitle={`${ghReport.profile.login} · ${ghReport.profile.publicRepos} ${t("public repos", "public repo")} · ${ghReport.profile.followers} ${t("followers", "follower")}`}
+                    />
+                    {ghReport.profile.topRepos.length > 0 && (
+                      <div className="mt-4 rounded-2xl border border-slate-200 p-4 dark:border-slate-700/60">
+                        <p className="text-sm font-bold text-[#0b1f3a] dark:text-slate-100">
+                          {t("Top repos checked", "Check করা সেরা repo")}
+                        </p>
+                        <ul className="mt-2 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
+                          {ghReport.profile.topRepos.map((r) => (
+                            <li key={r.name} className="flex flex-wrap items-center gap-x-2">
+                              <a href={r.htmlUrl} target="_blank" rel="noreferrer" className="font-semibold text-[#0e7c7b] hover:underline dark:text-teal-300">
+                                {r.name}
+                              </a>
+                              <span className="text-xs text-slate-500 dark:text-slate-400">
+                                ★ {r.stars}
+                                {r.language ? ` · ${r.language}` : ""}
+                                {` · README ${r.hasReadme ? "✓" : "✗"}`}
+                                {r.homepage ? ` · ${t("live link ✓", "live link ✓")}` : ""}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+
+            {tool === "portfolio" && (
+              <div className="mt-4">
+                <p className="mb-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                  {t(
+                    "We open your portfolio like a recruiter would: does it load, is it secure and mobile-friendly, can they contact you, and do your project links still work?",
+                    "Recruiter-এর মতো করে portfolio খুলে দেখা হয়: খোলে কিনা, নিরাপদ আর mobile-friendly কিনা, যোগাযোগ করা যায় কিনা, project linkগুলো এখনো কাজ করে কিনা।"
+                  )}
+                </p>
+                <input
+                  value={pfUrl}
+                  onChange={(e) => setPfUrl(e.target.value)}
+                  placeholder="https://your-portfolio.vercel.app"
+                  className={inputCls}
+                />
+                {pfError && <p className={errorBox}>{pfError}</p>}
+                <button onClick={() => void runProfileTool("portfolio")} disabled={pfLoading} className={primaryBtn}>
+                  {pfLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
+                  {pfLoading ? t("Opening your portfolio…", "Portfolio খোলা হচ্ছে…") : t("Check portfolio website", "Portfolio website check করো")}
+                </button>
+                {pfReport && (
+                  <ToolReportView
+                    report={pfReport}
+                    lang={lang}
+                    titleEn="Portfolio Website Score"
+                    titleBn="Portfolio Website Score"
+                    subtitle={`${pfReport.site.finalUrl} · ${t("status", "status")} ${pfReport.site.status} · ${pfReport.site.linksOk}/${pfReport.site.linksChecked} ${t("sampled links open", "পরীক্ষা করা link খোলে")}`}
+                  />
+                )}
+              </div>
+            )}
+
+            {tool === "consistency" && (
+              <div className="mt-4">
+                <p className="mb-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                  {t(
+                    "Recruiters compare your resume, LinkedIn and GitHub. Mismatched names, titles, dates or skills with no proof raise suspicion. LinkedIn cannot be read automatically — paste your headline, About and experience text below.",
+                    "Recruiter-রা resume, LinkedIn আর GitHub মিলিয়ে দেখেন। নাম, title, তারিখের গরমিল বা প্রমাণ ছাড়া skill সন্দেহ তৈরি করে। LinkedIn সরাসরি পড়া যায় না — headline, About আর experience-এর লেখা নিচে paste করো।"
+                  )}
+                </p>
+                <textarea
+                  value={consResume}
+                  onChange={(e) => setConsResume(e.target.value)}
+                  rows={5}
+                  placeholder={
+                    report
+                      ? t("Leave empty to use the resume you just checked above, or paste another resume text…", "খালি রাখলে উপরে check করা resume-টাই ব্যবহার হবে, অথবা অন্য resume-এর লেখা paste করো…")
+                      : t("Paste your resume text here…", "Resume-এর লেখা এখানে paste করো…")
+                  }
+                  className={textareaCls}
+                />
+                <textarea
+                  value={consLinkedIn}
+                  onChange={(e) => setConsLinkedIn(e.target.value)}
+                  rows={5}
+                  placeholder={t("Paste your LinkedIn headline + About + experience text…", "LinkedIn headline + About + experience-এর লেখা paste করো…")}
+                  className={`mt-3 ${textareaCls}`}
+                />
+                <input
+                  value={consGitHub}
+                  onChange={(e) => setConsGitHub(e.target.value)}
+                  placeholder={t("GitHub username (optional if LinkedIn given)", "GitHub username (LinkedIn দিলে ইচ্ছা হলে)")}
+                  className={`mt-3 ${inputCls}`}
+                />
+                {consError && <p className={errorBox}>{consError}</p>}
+                <button onClick={() => void runProfileTool("consistency")} disabled={consLoading} className={primaryBtn}>
+                  {consLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
+                  {consLoading ? t("Comparing…", "তুলনা হচ্ছে…") : t("Check consistency", "তথ্যের মিল check করো")}
+                </button>
+                <button
+                  onClick={() => {
+                    setConsResume(SAMPLE_RESUME);
+                    setConsLinkedIn(
+                      "Arif Hasan\nFull-Stack Web Developer at TechNova Ltd\nRajshahi, Bangladesh\nAbout: Full-stack developer building production web apps with Next.js, TypeScript, Node.js, Express, MongoDB, PostgreSQL, React, Tailwind CSS, Docker and REST API. 3 years of experience.\nExperience: Full-Stack Developer, TechNova Ltd, 2023 – Present. Web Developer, Freelance, 2022 – 2023.\nEducation: B.Sc in Computer Science, University of Rajshahi, 2018 – 2022."
+                    );
+                    setConsGitHub("");
+                  }}
+                  disabled={consLoading}
+                  className={sampleBtn}
+                >
+                  <Sparkles className="h-4 w-4" />
+                  {t("Fill matching sample data", "মিল আছে এমন sample বসাও")}
+                </button>
+                {consReport && (
+                  <>
+                    {consReport.mismatches.length > 0 && (
+                      <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-5 dark:border-red-500/30 dark:bg-red-500/10">
+                        <p className="text-sm font-bold text-red-700 dark:text-red-300">
+                          {t("Mismatches found", "গরমিল পাওয়া গেছে")} ({consReport.mismatches.length})
+                        </p>
+                        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-red-800 dark:text-red-200">
+                          {consReport.mismatches.map((m, i) => (
+                            <li key={i}>{m[lang]}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    <ToolReportView
+                      report={consReport}
+                      lang={lang}
+                      titleEn="Consistency Score"
+                      titleBn="তথ্যের মিল Score"
+                      subtitle={t(
+                        "Text-signal based — a guide, not proof",
+                        "লেখার সংকেতের উপর ভিত্তি করে — নির্দেশনা, প্রমাণ না"
+                      )}
+                    />
+                  </>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </section>
 
       <footer className="border-t border-slate-200 bg-white py-6 dark:border-slate-700/60 dark:bg-[#0b1f3a]">
         <p className="text-center text-xs text-slate-500 dark:text-slate-400">
-          NLens — ATS Resume Checker · {t("Phase 2: Job Match + Cover Letter + Email", "Phase 2: Job Match + Cover Letter + Email")} ·{" "}
+          NLens — ATS Resume Checker · {t("Phase 3: Account + History + GitHub/Portfolio/Consistency", "Phase 3: Account + History + GitHub/Portfolio/তথ্যের মিল")} ·{" "}
           {t("Scores are estimates, not a job guarantee.", "Scoreগুলো estimate, চাকরির প্রতিশ্রুতি না।")}
         </p>
       </footer>
