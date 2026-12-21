@@ -8,10 +8,9 @@ fix. Scores are rule-based (the same resume always gets the same score),
 and every finding comes with a clear fix. Uploaded files are
 processed in memory only and are never saved.
 
-🔗 **Live:** _add your Vercel URL here after deploy_
+🔗 **Live:** https://nlens-ats.vercel.app/
 
-![NLens screenshot](docs/screenshot.png)
-<!-- TODO: add a screenshot at docs/screenshot.png and remove this comment -->
+![NLens — ATS Resume Checker](public/og.png)
 
 ## Features
 
@@ -26,15 +25,18 @@ processed in memory only and are never saved.
 - **Improve** — AI bullet/summary rewrite (Gemini, server-side) with an
   honest rule-based fallback; never invents metrics
 - **Spelling & grammar check** — offline dictionary with a tech allowlist
-- **Resume Builder** — structured form, live preview, ATS-friendly
-  text-based PDF export, one-click score check
+- **Resume Builder** — structured form, live preview, 4 ATS-safe
+  templates (Classic, Modern, Minimal, Compact), text-based PDF and
+  DOCX export, one-click score check
+- **Share score card** — download a 1200×630 PNG score card (scores
+  only, no personal data) or copy a ready-made LinkedIn post
 - **Fake job detection** — red-flag/trust-signal analysis with a safety
   checklist (built for Bangladesh job scams: fees, bKash payments,
   WhatsApp-only contact)
 - **Skill-gap roadmap** — week-by-week learning plan with mini projects
 - **Interview practice** — skill, project, gap and HR questions with
-  Bangla hints and a timed practice mode
-- Dark/light theme, mobile responsive, English UI + Bangla explanations
+  answer hints and a timed practice mode
+- Dark/light theme, mobile responsive, fully English UI
 
 ## Tech stack
 

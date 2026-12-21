@@ -40,7 +40,7 @@ export default function Header() {
         scrolled ? "shadow-md shadow-slate-900/5 dark:shadow-black/30" : ""
       }`}
     >
-      <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3">
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3">
         <Link href="/" className="flex items-center gap-2.5">
           <span className="logo-float inline-flex">
             <Logo size={38} />

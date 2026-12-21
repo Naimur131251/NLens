@@ -11,7 +11,7 @@ export default function Footer() {
   const year = new Date().getFullYear();
   return (
     <footer className="border-t border-slate-200 bg-white dark:border-slate-700/60 dark:bg-[#0b1f3a]">
-      <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-3">
         <div className="sm:col-span-2 lg:col-span-1">
           <Link href="/" className="flex items-center gap-2.5">
             <Logo size={34} />
@@ -69,7 +69,7 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-slate-200 dark:border-slate-700/60">
-        <p className="mx-auto w-full max-w-5xl px-4 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
+        <p className="mx-auto w-full max-w-6xl px-4 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
           © {year} NLens — Built by{" "}
           <a
             href="https://github.com/Naimur131251"
