@@ -1,6 +1,1 @@
-{"timestamp":"00:00:02.328","source":"Server","level":"LOG","message":""}
-{"timestamp":"00:00:02.329","source":"Server","level":"LOG","message":"✓ Generated AGENTS.md for AI agents. Set `agentRules: false` in next.config to disable."}
-{"timestamp":"00:00:02.332","source":"Server","level":"LOG","message":"✓ Generated upgrade instructions in AGENTS.md. Set `experimental.agentUpgrade: false` in next.config to disable."}
-{"timestamp":"00:00:20.031","source":"Server","level":"LOG","message":"  Turbopack has seen frequent file updates and is waiting for the filesystem to settle (0.5s elapsed so far; last modified: \"\\\\\\\\?\\\\G:\\\\PH\\\\Test\\\\NLens\\\\client\\\\node_modules\\\\next\\\\dist\\\\compiled\\\\react-server-dom-turbopack\")."}
-{"timestamp":"00:00:21.843","source":"Server","level":"LOG","message":"  Turbopack has seen frequent file updates and is waiting for the filesystem to settle (0.5s elapsed so far; last modified: \"\\\\\\\\?\\\\G:\\\\PH\\\\Test\\\\NLens\\\\client\\\\node_modules\\\\lucide-react\\\\dist\\\\esm\\\\shared\\\\src\")."}
-{"timestamp":"00:00:22.495","source":"Server","level":"LOG","message":"○ Compiling / ..."}
+{"timestamp":"00:00:02.411","source":"Server","level":"LOG","message":""}

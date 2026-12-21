@@ -39,6 +39,7 @@ export interface AtsReport {
   categories: AtsCategory[];
   priorityFixes: PriorityFix[];
   parsedText: string;
+  jobMatch?: JobMatch;
   stats: {
     words: number;
     pages: number | null;
@@ -46,4 +47,30 @@ export interface AtsReport {
     bullets: number;
     skillsDetected: number;
   };
+}
+
+export interface KeywordResult {
+  name: string;
+  importance: "required" | "preferred";
+}
+
+export interface JobMatch {
+  score: number;
+  maxScore: number;
+  categories: AtsCategory[];
+  priorityFixes: PriorityFix[];
+  matchedKeywords: KeywordResult[];
+  missingKeywords: KeywordResult[];
+  stuffingWarnings: string[];
+  detectedTitle: string | null;
+  requiredYears: number | null;
+  resumeYears: number | null;
+}
+
+export interface ToolReport {
+  score: number;
+  maxScore: number;
+  checks: AtsCheck[];
+  priorityFixes: PriorityFix[];
+  stats: { words: number };
 }

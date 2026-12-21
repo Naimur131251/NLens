@@ -40,3 +40,56 @@ EduTrack — edutrack.example.com
 Education
 B.Sc in Computer Science, University of Rajshahi, 2018 – 2022
 `;
+
+export const SAMPLE_JOB_DESCRIPTION = `Full-Stack Web Developer
+TechNova Ltd — Dhaka, Bangladesh (Hybrid)
+
+About the role
+We are looking for a Full-Stack Web Developer to build and maintain production web applications used by customers across Bangladesh.
+
+Requirements
+- 2+ years of experience building web applications
+- Strong JavaScript and TypeScript skills
+- React and Next.js for frontend development
+- Node.js and Express for backend APIs
+- MongoDB and PostgreSQL database experience
+- REST API design and integration
+- Git and GitHub workflow
+- Bachelor's degree in Computer Science or a related field
+
+Nice to have
+- Docker experience
+- Redis caching
+- Payment gateway integration such as Stripe or SSLCommerz
+- Tailwind CSS
+`;
+
+export const SAMPLE_COVER_LETTER = `Dear Hiring Manager,
+
+I am excited to apply for the Full-Stack Web Developer position at TechNova Ltd. Over the past 3 years I have built production web applications with Next.js, TypeScript, Node.js and MongoDB, including a multi-vendor marketplace serving 40,000+ monthly users across Bangladesh.
+
+In my current role I developed a payment module integrating SSLCommerz and Stripe that processes 2,500 orders per month, and I reduced page load time by 45% through image optimization and server-side caching. I also led a team of 3 developers and delivered 8 client projects on schedule, which taught me to balance clean architecture with reliable delivery.
+
+Your focus on building products for Bangladeshi customers matches exactly the work I want to keep doing. I would welcome the chance to discuss how my experience with React, Express, PostgreSQL and REST API design can help your team ship faster.
+
+Thank you for your consideration. I look forward to speaking with you.
+
+Sincerely,
+Arif Hasan
+arif.hasan.dev@gmail.com | +880 1712-345678
+`;
+
+export const SAMPLE_EMAIL_SUBJECT = "Application for Full-Stack Web Developer — Arif Hasan";
+
+export const SAMPLE_EMAIL_BODY = `Dear Hiring Manager,
+
+I am applying for the Full-Stack Web Developer position at TechNova Ltd. I have 3 years of experience building production web apps with Next.js, TypeScript, Node.js and MongoDB, including a marketplace serving 40,000+ monthly users.
+
+I have attached my resume for your review. I would be glad to discuss how my experience can help your team.
+
+Thank you for your time and consideration.
+
+Best regards,
+Arif Hasan
++880 1712-345678 | arif.hasan.dev@gmail.com
+`;

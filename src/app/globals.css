@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --navy: #0b1f3a;
   --teal: #0e7c7b;
@@ -15,4 +17,9 @@ body {
     "Hind Siliguri", "Noto Sans Bengali", Arial, sans-serif;
   background: #f4f7fa;
   color: #16283f;
+}
+
+.dark body {
+  background: #081426;
+  color: #dbe7f5;
 }
