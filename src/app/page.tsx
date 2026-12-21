@@ -165,7 +165,7 @@ export default function Home() {
       }, 50);
     } catch {
       setError(
-        "Could not reach the NLens server. Make sure the server is running on port 5000."
+        "Could not reach the NLens server. It may be waking up — please wait a few seconds and try again."
       );
     } finally {
       setLoading(false);
@@ -214,7 +214,7 @@ export default function Home() {
       else setEmReport(data.report as ToolReport);
     } catch {
       setErr(
-        "Could not reach the NLens server. Make sure the server is running on port 5000."
+        "Could not reach the NLens server. It may be waking up — please wait a few seconds and try again."
       );
     } finally {
       setLoad(false);
@@ -270,7 +270,7 @@ export default function Home() {
       else setConsReport(data.report as ConsistencyReport);
     } catch {
       setErr(
-        "Could not reach the NLens server. Make sure the server is running on port 5000."
+        "Could not reach the NLens server. It may be waking up — please wait a few seconds and try again."
       );
     } finally {
       setLoad(false);
@@ -295,7 +295,7 @@ export default function Home() {
       );
     } catch {
       setRwError(
-        "Could not reach the NLens server. Make sure the server is running on port 5000."
+        "Could not reach the NLens server. It may be waking up — please wait a few seconds and try again."
       );
     } finally {
       setRwLoading(false);
@@ -326,7 +326,7 @@ export default function Home() {
       setWrReport(data.report as WritingReport);
     } catch {
       setWrError(
-        "Could not reach the NLens server. Make sure the server is running on port 5000."
+        "Could not reach the NLens server. It may be waking up — please wait a few seconds and try again."
       );
     } finally {
       setWrLoading(false);

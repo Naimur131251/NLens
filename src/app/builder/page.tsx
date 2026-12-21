@@ -132,7 +132,7 @@ export default function BuilderPage() {
       URL.revokeObjectURL(url);
     } catch {
       setError(
-        "Could not reach the NLens server. Make sure the server is running on port 5000."
+        "Could not reach the NLens server. It may be waking up — please wait a few seconds and try again."
       );
     } finally {
       setDownloading(false);
@@ -165,7 +165,7 @@ export default function BuilderPage() {
       setCheckReport(resData.report as AtsReport);
     } catch {
       setError(
-        "Could not reach the NLens server. Make sure the server is running on port 5000."
+        "Could not reach the NLens server. It may be waking up — please wait a few seconds and try again."
       );
     } finally {
       setChecking(false);
