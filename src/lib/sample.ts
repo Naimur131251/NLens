@@ -105,3 +105,44 @@ He built a application for the the company and it was very fast.  The system han
 I was responsible for the payment module and worked on various features.
 Working on the dashboard redesign for the admin team.
 the project was delivered on time and users were happy with the new design.`;
+
+export const SAMPLE_SCAM_JOB = `URGENT HIRING!!! Online Job - Work From Home!!!
+Earn Tk 85,000 per month working only 2-3 hours daily from your mobile! No experience needed, students can apply, anyone can do this easy data entry work!
+Limited seats! Apply within 1 hour or miss this golden chance!
+Guaranteed job, no interview, direct joining!
+To confirm your seat, pay registration fee Tk 1,500 via bKash personal number 01712-345678 and send screenshot on WhatsApp.
+Also send your NID copy and bank account details on WhatsApp for salary processing.
+Contact only on WhatsApp: 01712-345678. Apply now: bit.ly/easyjobbd`;
+
+export const SAMPLE_GENUINE_JOB = SAMPLE_JOB_DESCRIPTION + `
+Salary: Tk 60,000 - 90,000 per month depending on experience.
+Office: Banani, Dhaka, Bangladesh.
+Apply by 15 January 2027 through our website https://technova.example.com/careers or email your resume to careers@technova.example.com
+`;
+
+export const SAMPLE_GAP_RESUME = `Arif Hasan
+Web Developer
+Rajshahi, Bangladesh | arif.hasan.dev@gmail.com | +880 1712-345678
+github.com/arifhasan
+
+Summary
+Web developer with 2 years of experience building websites with JavaScript, React and Node.js for local clients in Bangladesh.
+
+Skills
+Frontend: HTML, CSS, JavaScript, React
+Backend: Node.js, Express, MongoDB, REST API
+Tools: Git, GitHub
+
+Experience
+Web Developer — Freelance
+2023 – Present
+• Built 12 client websites with React and Express serving local businesses
+• Developed a shop management API with MongoDB used by 40+ shops
+
+Projects
+ShopManager — shopmanager.example.com
+• Built inventory and sales dashboard for small shops with React and Node.js
+
+Education
+B.Sc in Computer Science, University of Rajshahi, 2019 – 2023
+`;

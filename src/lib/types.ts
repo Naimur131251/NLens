@@ -40,6 +40,7 @@ export interface AtsReport {
   priorityFixes: PriorityFix[];
   parsedText: string;
   jobMatch?: JobMatch;
+  jobPostRisk?: JobPostReport;
   weakBullets?: string[];
   stats: {
     words: number;
@@ -220,4 +221,67 @@ export interface BuilderData {
   education: BuilderEntry[];
   languages: string;
   certifications: string[];
+}
+
+// ---- Phase 5 ----
+
+export interface JobPostFlag {
+  id: string;
+  severity: "high" | "medium" | "low";
+  points: number;
+  title: LocalizedText;
+  why: LocalizedText;
+}
+
+export interface JobPostTrust {
+  id: string;
+  title: LocalizedText;
+  why: LocalizedText;
+}
+
+export interface JobPostReport {
+  riskScore: number;
+  riskLevel: "low" | "medium" | "high";
+  redFlags: JobPostFlag[];
+  trustSignals: JobPostTrust[];
+  checklist: LocalizedText[];
+  disclaimer: LocalizedText;
+  stats: { words: number; emails: string[]; hosts: string[] };
+}
+
+export interface RoadmapSkill {
+  name: string;
+  importance: "required" | "preferred";
+  days: number;
+  topics: string[];
+  project: string;
+  resource: string;
+}
+
+export interface SkillGapReport {
+  source: "jd" | "title";
+  jobTitle: string | null;
+  readiness: number;
+  gapPercent: number;
+  matchedSkills: KeywordResult[];
+  missingSkills: { name: string; importance: "required" | "preferred"; days: number }[];
+  roadmap: { week: number; startDay: number; endDay: number; skills: RoadmapSkill[] }[];
+  totalDays: number;
+  note: LocalizedText;
+}
+
+export interface InterviewQuestion {
+  skill: string;
+  question: string;
+  difficulty: "easy" | "medium" | "hard";
+  hintBn: string;
+}
+
+export interface InterviewReport {
+  mode: "ai" | "rule-based";
+  notice: LocalizedText | null;
+  total: number;
+  skillsCovered: string[];
+  projectsFound: string[];
+  groups: { id: string; title: LocalizedText; questions: InterviewQuestion[] }[];
 }

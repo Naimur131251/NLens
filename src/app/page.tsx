@@ -5,11 +5,12 @@ import Link from "next/link";
 import {
   UploadCloud, FileText, Type, Sparkles, ShieldCheck, Loader2, X,
   ChevronDown, Target, Mail, FileSignature, Github, Globe, Scale, CheckCircle2,
-  Wand2, SpellCheck, Copy, Check,
+  Wand2, SpellCheck, Copy, Check, ShieldAlert, Route, MessagesSquare,
 } from "lucide-react";
 import Header from "@/components/Header";
 import Report, { ToolReportView } from "@/components/Report";
 import { RewriteOptions, fetchRewrite } from "@/components/Rewrite";
+import { FakeJobTool, InterviewTool, SkillGapTool } from "@/components/Phase5";
 import { apiFetch } from "@/lib/api";
 import {
   SAMPLE_RESUME, SAMPLE_JOB_DESCRIPTION, SAMPLE_COVER_LETTER,
@@ -41,7 +42,7 @@ export default function Home() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Phase 2 + 3 tools
-  const [tool, setTool] = useState<"cover" | "email" | "github" | "portfolio" | "consistency" | "rewrite" | "writing">("cover");
+  const [tool, setTool] = useState<"cover" | "email" | "github" | "portfolio" | "consistency" | "rewrite" | "writing" | "fakejob" | "skillgap" | "interview">("cover");
   const [clText, setClText] = useState("");
   const [clTitle, setClTitle] = useState("");
   const [clCompany, setClCompany] = useState("");
@@ -567,7 +568,7 @@ export default function Home() {
           </p>
 
           <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-700/60 dark:bg-[#0e2238]">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               <button onClick={() => setTool("cover")} className={tabBtn(tool === "cover")}>
                 <FileSignature className="h-4 w-4" /> {t("Cover letter", "Cover letter")}
               </button>
@@ -588,6 +589,15 @@ export default function Home() {
               </button>
               <button onClick={() => setTool("writing")} className={tabBtn(tool === "writing")}>
                 <SpellCheck className="h-4 w-4" /> {t("Spelling", "বানান")}
+              </button>
+              <button onClick={() => setTool("fakejob")} className={tabBtn(tool === "fakejob")}>
+                <ShieldAlert className="h-4 w-4" /> {t("Fake job?", "ভুয়া job?")}
+              </button>
+              <button onClick={() => setTool("skillgap")} className={tabBtn(tool === "skillgap")}>
+                <Route className="h-4 w-4" /> {t("Skill gap", "Skill ঘাটতি")}
+              </button>
+              <button onClick={() => setTool("interview")} className={tabBtn(tool === "interview")}>
+                <MessagesSquare className="h-4 w-4" /> {t("Interview", "Interview")}
               </button>
             </div>
 
@@ -1029,13 +1039,29 @@ export default function Home() {
                 )}
               </div>
             )}
+
+            {tool === "fakejob" && <FakeJobTool lang={lang} />}
+            {tool === "skillgap" && (
+              <SkillGapTool
+                lang={lang}
+                lastResumeText={report?.parsedText || text}
+                jobDescription={jobDescription}
+              />
+            )}
+            {tool === "interview" && (
+              <InterviewTool
+                lang={lang}
+                lastResumeText={report?.parsedText || text}
+                jobDescription={jobDescription}
+              />
+            )}
           </div>
         </div>
       </section>
 
       <footer className="border-t border-slate-200 bg-white py-6 dark:border-slate-700/60 dark:bg-[#0b1f3a]">
         <p className="text-center text-xs text-slate-500 dark:text-slate-400">
-          NLens — ATS Resume Checker · {t("Phase 4: AI rewrite + Spelling/Grammar + Resume Builder", "Phase 4: AI rewrite + বানান/ব্যাকরণ + Resume Builder")} ·{" "}
+          NLens — ATS Resume Checker · {t("Phase 5: Fake job check + Skill roadmap + Interview practice", "Phase 5: ভুয়া job check + Skill roadmap + Interview practice")} ·{" "}
           {t("Scores are estimates, not a job guarantee.", "Scoreগুলো estimate, চাকরির প্রতিশ্রুতি না।")}
         </p>
       </footer>

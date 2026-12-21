@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, AlertTriangle, XCircle, Eye, Wrench, Target } from "lucide-react";
+import { CheckCircle2, AlertTriangle, XCircle, Eye, Wrench, Target, ShieldAlert } from "lucide-react";
 import type { AtsCategory, AtsCheck, AtsReport, CheckStatus, Lang, PriorityFix, ToolReport } from "@/lib/types";
 import { ImproveButton } from "@/components/Rewrite";
 import { Wand2 } from "lucide-react";
@@ -217,6 +217,42 @@ export default function Report({ report, lang }: { report: AtsReport; lang: Lang
           </div>
         </div>
       </div>
+
+      {report.jobPostRisk && report.jobPostRisk.riskLevel !== "low" && (
+        <div
+          className={`mt-6 rounded-2xl border p-5 shadow-sm sm:p-6 ${
+            report.jobPostRisk.riskLevel === "high"
+              ? "border-red-300 bg-red-50 dark:border-red-500/40 dark:bg-red-500/10"
+              : "border-amber-300 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/10"
+          }`}
+        >
+          <p className="flex items-center gap-2 text-sm font-extrabold text-red-800 dark:text-red-200">
+            <ShieldAlert className="h-5 w-5" />
+            {report.jobPostRisk.riskLevel === "high"
+              ? t(
+                  `Warning: this job post shows HIGH fake-job risk (${report.jobPostRisk.riskScore}/100). Do not pay any fee or send NID/bank details.`,
+                  `সতর্কতা: এই job post-এ ভুয়া job-এর ঝুঁকি বেশি (${report.jobPostRisk.riskScore}/100)। কোনো fee দিও না, NID/bank তথ্য পাঠিও না।`
+                )
+              : t(
+                  `Caution: this job post shows some fake-job signals (risk ${report.jobPostRisk.riskScore}/100). Verify the company before applying.`,
+                  `সাবধান: এই job post-এ ভুয়া job-এর কিছু সংকেত আছে (ঝুঁকি ${report.jobPostRisk.riskScore}/100)। Apply করার আগে company যাচাই করো।`
+                )}
+          </p>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700 dark:text-slate-200">
+            {report.jobPostRisk.redFlags.slice(0, 4).map((f) => (
+              <li key={f.id}>
+                <strong>{f.title[lang]}</strong>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+            {t(
+              "Full check with safety checklist: More checks → Fake job? tab below.",
+              "নিরাপত্তা checklistসহ পুরো check: নিচে More checks → ভুয়া job? tab-এ।"
+            )}
+          </p>
+        </div>
+      )}
 
       <PriorityFixList fixes={report.priorityFixes} lang={lang} />
 
