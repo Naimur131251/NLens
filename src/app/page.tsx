@@ -1,10 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Link from "next/link";
 import {
   UploadCloud, FileText, Type, Sparkles, ShieldCheck, Loader2, X,
-  ChevronDown, Target, Mail, FileSignature, Github, Globe, Scale, CheckCircle2,
+  ChevronDown, Target, Mail, FileSignature, Github, Globe, Scale,
   Wand2, SpellCheck, Copy, Check, ShieldAlert, Route, MessagesSquare,
 } from "lucide-react";
 import Header from "@/components/Header";
@@ -17,8 +16,8 @@ import {
   SAMPLE_EMAIL_SUBJECT, SAMPLE_EMAIL_BODY, SAMPLE_WEAK_BULLET, SAMPLE_SUMMARY, SAMPLE_WRITING,
 } from "@/lib/sample";
 import type {
-  AtsReport, ConsistencyReport, GitHubReport, Lang, PortfolioReport,
-  RewriteResult, SessionUser, ToolReport, WritingReport,
+  AtsReport, ConsistencyReport, GitHubReport, PortfolioReport,
+  RewriteResult, ToolReport, WritingReport,
 } from "@/lib/types";
 
 const inputCls =
@@ -27,9 +26,6 @@ const textareaCls =
   "w-full resize-y rounded-2xl border border-slate-300 bg-white p-4 text-sm leading-relaxed text-slate-800 outline-none placeholder:text-slate-400 focus:border-[#0e7c7b] focus:ring-2 focus:ring-teal-100 dark:border-slate-600 dark:bg-[#0a1c30] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-teal-400 dark:focus:ring-teal-500/20";
 
 export default function Home() {
-  const [lang, setLang] = useState<Lang>("en");
-  const [user, setUser] = useState<SessionUser | null>(null);
-  const [savedNotice, setSavedNotice] = useState(false);
   const [tab, setTab] = useState<"upload" | "paste">("upload");
   const [file, setFile] = useState<File | null>(null);
   const [text, setText] = useState("");
@@ -94,18 +90,16 @@ export default function Home() {
   const [wrReport, setWrReport] = useState<WritingReport | null>(null);
   const [wrCopied, setWrCopied] = useState(false);
 
-  const t = (en: string, bn: string) => (lang === "bn" ? bn : en);
-
   function pickFile(f: File | null) {
     setError(null);
     if (!f) return setFile(null);
     const ok = /\.(pdf|docx)$/i.test(f.name);
     if (!ok) {
-      setError(t("Only PDF and DOCX files are supported.", "শুধু PDF আর DOCX file চলবে।"));
+      setError("Only PDF and DOCX files are supported.");
       return;
     }
     if (f.size > 5 * 1024 * 1024) {
-      setError(t("File is too large. Maximum size is 5 MB.", "File অনেক বড়। সর্বোচ্চ ৫ MB চলবে।"));
+      setError("File is too large. Maximum size is 5 MB.");
       return;
     }
     setFile(f);
@@ -113,7 +107,6 @@ export default function Home() {
 
   async function runCheck(overrideText?: string, overrideJd?: string) {
     setError(null);
-    setSavedNotice(false);
     setLoading(true);
     const jd = (overrideJd ?? jobDescription).trim();
     try {
@@ -121,7 +114,7 @@ export default function Home() {
       if (overrideText !== undefined || tab === "paste") {
         const body = overrideText ?? text;
         if (body.trim().length < 120) {
-          setError(t("Please paste your full resume text first.", "আগে পুরো resume-এর লেখা paste করো।"));
+          setError("Please paste your full resume text first.");
           return;
         }
         res = await apiFetch("/api/check", {
@@ -131,7 +124,7 @@ export default function Home() {
         });
       } else {
         if (!file) {
-          setError(t("Please choose a PDF/DOCX resume first.", "আগে PDF/DOCX resume বেছে নাও।"));
+          setError("Please choose a PDF/DOCX resume first.");
           return;
         }
         const form = new FormData();
@@ -142,14 +135,11 @@ export default function Home() {
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.ok) {
         setError(
-          lang === "bn"
-            ? data?.errorBn || "কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করো।"
-            : data?.error || "Something went wrong. Please try again."
+          data?.error || "Something went wrong. Please try again."
         );
         return;
       }
       setReport(data.report as AtsReport);
-      setSavedNotice(Boolean(data.savedReportId));
       try {
         // Lets the Resume Builder import this resume (browser-only, not server).
         if (data.report?.parsedText) {
@@ -163,10 +153,7 @@ export default function Home() {
       }, 50);
     } catch {
       setError(
-        t(
-          "Could not reach the NLens server. Make sure the server is running on port 5000.",
-          "NLens server-এ পৌঁছানো যাচ্ছে না। Server 5000 port-এ চলছে কিনা দেখো।"
-        )
+        "Could not reach the NLens server. Make sure the server is running on port 5000."
       );
     } finally {
       setLoading(false);
@@ -207,9 +194,7 @@ export default function Home() {
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.ok) {
         setErr(
-          lang === "bn"
-            ? data?.errorBn || "কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করো।"
-            : data?.error || "Something went wrong. Please try again."
+          data?.error || "Something went wrong. Please try again."
         );
         return;
       }
@@ -217,10 +202,7 @@ export default function Home() {
       else setEmReport(data.report as ToolReport);
     } catch {
       setErr(
-        t(
-          "Could not reach the NLens server. Make sure the server is running on port 5000.",
-          "NLens server-এ পৌঁছানো যাচ্ছে না। Server 5000 port-এ চলছে কিনা দেখো।"
-        )
+        "Could not reach the NLens server. Make sure the server is running on port 5000."
       );
     } finally {
       setLoad(false);
@@ -267,9 +249,7 @@ export default function Home() {
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.ok) {
         setErr(
-          lang === "bn"
-            ? data?.errorBn || "কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করো।"
-            : data?.error || "Something went wrong. Please try again."
+          data?.error || "Something went wrong. Please try again."
         );
         return;
       }
@@ -278,10 +258,7 @@ export default function Home() {
       else setConsReport(data.report as ConsistencyReport);
     } catch {
       setErr(
-        t(
-          "Could not reach the NLens server. Make sure the server is running on port 5000.",
-          "NLens server-এ পৌঁছানো যাচ্ছে না। Server 5000 port-এ চলছে কিনা দেখো।"
-        )
+        "Could not reach the NLens server. Make sure the server is running on port 5000."
       );
     } finally {
       setLoad(false);
@@ -291,7 +268,7 @@ export default function Home() {
   async function runRewrite() {
     setRwError(null);
     if (rwText.trim().length < 15) {
-      setRwError(t("Paste a bullet or summary first.", "আগে একটা bullet বা summary paste করো।"));
+      setRwError("Paste a bullet or summary first.");
       return;
     }
     setRwLoading(true);
@@ -306,10 +283,7 @@ export default function Home() {
       );
     } catch {
       setRwError(
-        t(
-          "Could not reach the NLens server. Make sure the server is running on port 5000.",
-          "NLens server-এ পৌঁছানো যাচ্ছে না। Server 5000 port-এ চলছে কিনা দেখো।"
-        )
+        "Could not reach the NLens server. Make sure the server is running on port 5000."
       );
     } finally {
       setRwLoading(false);
@@ -320,7 +294,7 @@ export default function Home() {
     const body = sourceText ?? wrText;
     setWrError(null);
     if (body.trim().length < 20) {
-      setWrError(t("Paste some text first.", "আগে কিছু লেখা paste করো।"));
+      setWrError("Paste some text first.");
       return;
     }
     setWrLoading(true);
@@ -333,19 +307,14 @@ export default function Home() {
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.ok) {
         setWrError(
-          lang === "bn"
-            ? data?.errorBn || "কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করো।"
-            : data?.error || "Something went wrong. Please try again."
+          data?.error || "Something went wrong. Please try again."
         );
         return;
       }
       setWrReport(data.report as WritingReport);
     } catch {
       setWrError(
-        t(
-          "Could not reach the NLens server. Make sure the server is running on port 5000.",
-          "NLens server-এ পৌঁছানো যাচ্ছে না। Server 5000 port-এ চলছে কিনা দেখো।"
-        )
+        "Could not reach the NLens server. Make sure the server is running on port 5000."
       );
     } finally {
       setWrLoading(false);
@@ -367,7 +336,7 @@ export default function Home() {
 
   return (
     <main className="min-h-screen">
-      <Header lang={lang} setLang={setLang} onSession={(u) => setUser(u)} />
+      <Header />
 
       {/* Hero + checker */}
       <section className="mx-auto w-full max-w-5xl px-4 pb-10 pt-10 sm:pt-14">
@@ -376,20 +345,17 @@ export default function Home() {
             See your resume through ATS eyes
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:text-base">
-            {t(
-              "Upload your resume and get an instant ATS score — what is working, what is costing you points, and exactly how to fix it. Add a job description to also get a separate Job Match Score. Explanations in English and Bangla.",
-              "Resume upload করলেই সাথে সাথে ATS score পাবে — কী ঠিক আছে, কোথায় নম্বর কাটা যাচ্ছে, আর কীভাবে ঠিক করবে। Job description যোগ করলে আলাদা Job Match Score-ও পাবে। ব্যাখ্যা English আর বাংলায়।"
-            )}
+            {"Upload your resume and get an instant ATS score — what is working, what is costing you points, and exactly how to fix it. Add a job description to also get a separate Job Match Score."}
           </p>
         </div>
 
         <div className="mx-auto mt-8 max-w-2xl rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-700/60 dark:bg-[#0e2238]">
           <div className="flex gap-2">
             <button onClick={() => setTab("upload")} className={tabBtn(tab === "upload")}>
-              <UploadCloud className="h-4 w-4" /> {t("Upload file", "File upload")}
+              <UploadCloud className="h-4 w-4" /> {"Upload file"}
             </button>
             <button onClick={() => setTab("paste")} className={tabBtn(tab === "paste")}>
-              <Type className="h-4 w-4" /> {t("Paste text", "লেখা paste")}
+              <Type className="h-4 w-4" /> {"Paste text"}
             </button>
           </div>
 
@@ -438,9 +404,9 @@ export default function Home() {
                 <>
                   <UploadCloud className="mx-auto h-10 w-10 text-[#0e7c7b] dark:text-teal-300" />
                   <p className="mt-2 text-sm font-semibold text-[#0b1f3a] dark:text-slate-100">
-                    {t("Drag & drop your resume here, or click to choose", "Resume এখানে drag করে ছাড়ো, অথবা click করে বেছে নাও")}
+                    {"Drag & drop your resume here, or click to choose"}
                   </p>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">PDF / DOCX · {t("max 5 MB", "সর্বোচ্চ ৫ MB")}</p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">PDF / DOCX · {"max 5 MB"}</p>
                 </>
               )}
             </div>
@@ -449,7 +415,7 @@ export default function Home() {
               value={text}
               onChange={(e) => setText(e.target.value)}
               rows={10}
-              placeholder={t("Paste your full resume text here…", "পুরো resume-এর লেখা এখানে paste করো…")}
+              placeholder={"Paste your full resume text here…"}
               className={`mt-4 ${textareaCls}`}
             />
           )}
@@ -462,10 +428,10 @@ export default function Home() {
             >
               <span className="flex items-center gap-2">
                 <Target className="h-4 w-4 text-[#0e7c7b] dark:text-teal-300" />
-                {t("Add a job description (optional)", "Job description যোগ করো (ইচ্ছা হলে)")}
+                {"Add a job description (optional)"}
                 {jobDescription.trim() && (
                   <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-bold text-[#0e7c7b] ring-1 ring-teal-200 dark:bg-teal-500/10 dark:text-teal-300 dark:ring-teal-500/30">
-                    {t("Job Match on", "Job Match চালু")}
+                    {"Job Match on"}
                   </span>
                 )}
               </span>
@@ -474,23 +440,20 @@ export default function Home() {
             {jdOpen && (
               <div className="px-4 pb-4">
                 <p className="mb-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                  {t(
-                    "Paste the full job post to get a separate Job Match Score — matched and missing keywords, title and experience match.",
-                    "পুরো job post paste করলে আলাদা Job Match Score পাবে — মিলে যাওয়া আর নেই এমন keyword, title ও অভিজ্ঞতার মিল।"
-                  )}
+                  {"Paste the full job post to get a separate Job Match Score — matched and missing keywords, title and experience match."}
                 </p>
                 <textarea
                   value={jobDescription}
                   onChange={(e) => setJobDescription(e.target.value)}
                   rows={7}
-                  placeholder={t("Paste the full job description here…", "পুরো job description এখানে paste করো…")}
+                  placeholder={"Paste the full job description here…"}
                   className={textareaCls}
                 />
                 <button
                   onClick={() => setJobDescription(SAMPLE_JOB_DESCRIPTION)}
                   className="mt-2 text-sm font-semibold text-[#0e7c7b] hover:underline dark:text-teal-300"
                 >
-                  {t("Use a sample job description", "Sample job description ব্যবহার করো")}
+                  {"Use a sample job description"}
                 </button>
               </div>
             )}
@@ -501,103 +464,79 @@ export default function Home() {
           <button onClick={() => void runCheck()} disabled={loading} className={primaryBtn}>
             {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
             {loading
-              ? t("Checking…", "Check হচ্ছে…")
+              ? "Checking…"
               : jobDescription.trim()
-                ? t("Check resume + job match", "Resume + job match check করো")
-                : t("Check my resume", "আমার resume check করো")}
+                ? "Check resume + job match"
+                : "Check my resume"}
           </button>
 
           <button onClick={trySample} disabled={loading} className={sampleBtn}>
             <Sparkles className="h-4 w-4" />
-            {t("Try sample resume + job match", "Sample resume + job match চেষ্টা করো")}
+            {"Try sample resume + job match"}
           </button>
 
           <p className="mt-4 flex items-start justify-center gap-1.5 text-center text-xs leading-relaxed text-slate-500 dark:text-slate-400">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0e7c7b] dark:text-teal-300" />
-            {user
-              ? t(
-                  "Privacy: your file and resume text are never saved. Logged in, only the report (scores + checks) is saved to your history.",
-                  "Privacy: তোমার file আর resume-এর লেখা কখনো save হয় না। Login করা থাকলে শুধু report (score + check) history-তে save হয়।"
-                )
-              : t(
-                  "Privacy: your file is processed in memory only and is never saved. No login needed — log in only if you want check history and version compare.",
-                  "Privacy: তোমার file শুধু memory-তে process হয়, কখনো save হয় না। Login লাগবে না — history আর version তুলনা চাইলে login করো।"
-                )}
+            {"Privacy: your file is processed in memory only and is never saved. No sign-up needed."}
           </p>
         </div>
 
         {/* How it works */}
         <div className="mx-auto mt-8 grid max-w-3xl gap-3 text-center sm:grid-cols-3">
-          {[
-            { en: "1. Upload or paste", bn: "১. Upload বা paste করো" },
-            { en: "2. Get your ATS scores", bn: "২. ATS score পাও" },
-            { en: "3. Fix, then check again", bn: "৩. ঠিক করে আবার check করো" },
-          ].map((step) => (
+          {["1. Upload or paste", "2. Get your ATS scores", "3. Fix, then check again"].map((step) => (
             <div
-              key={step.en}
+              key={step}
               className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-[#0b1f3a] dark:border-slate-700/60 dark:bg-[#0e2238] dark:text-slate-100"
             >
-              {lang === "bn" ? step.bn : step.en}
+              {step}
             </div>
           ))}
         </div>
       </section>
 
-      {report && savedNotice && (
-        <p className="mx-auto flex max-w-2xl items-center justify-center gap-2 px-4 pb-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
-          <CheckCircle2 className="h-4 w-4" />
-          {t("Saved to your history.", "তোমার history-তে save হয়েছে।")}{" "}
-          <Link href="/history" className="underline">
-            {t("View / compare versions", "দেখো / version তুলনা করো")}
-          </Link>
-        </p>
-      )}
-      {report && <Report report={report} lang={lang} />}
+      {report && <Report report={report} />}
 
       {/* Phase 2 tools: cover letter + application email */}
       <section className="mx-auto w-full max-w-5xl px-4 pb-16">
         <div className="mx-auto max-w-2xl">
           <h2 className="text-center text-2xl font-extrabold tracking-tight text-[#0b1f3a] dark:text-slate-50">
-            {t("More checks", "আরও check")}
+            {"More checks"}
           </h2>
           <p className="mt-2 text-center text-sm text-slate-600 dark:text-slate-300">
-            {t(
-              "A strong resume can still lose to a weak cover letter, email, GitHub or portfolio — or to spelling mistakes and weak bullets. Check and fix all of it here.",
-              "ভালো resume-ও দুর্বল cover letter, email, GitHub, portfolio, বানান ভুল বা দুর্বল bullet-এর জন্য বাদ পড়তে পারে। সবই এখানে check করে ঠিক করো।"
-            )}
+            {"A strong resume can still lose to a weak cover letter, email, GitHub or portfolio — or to spelling mistakes and weak bullets. Check and fix all of it here."}
           </p>
 
           <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-700/60 dark:bg-[#0e2238]">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               <button onClick={() => setTool("cover")} className={tabBtn(tool === "cover")}>
-                <FileSignature className="h-4 w-4" /> {t("Cover letter", "Cover letter")}
+                <FileSignature className="h-4 w-4" /> {"Cover letter"}
               </button>
               <button onClick={() => setTool("email")} className={tabBtn(tool === "email")}>
-                <Mail className="h-4 w-4" /> {t("Email", "Email")}
+                <Mail className="h-4 w-4" /> {"Email"}
               </button>
               <button onClick={() => setTool("github")} className={tabBtn(tool === "github")}>
                 <Github className="h-4 w-4" /> GitHub
               </button>
               <button onClick={() => setTool("portfolio")} className={tabBtn(tool === "portfolio")}>
-                <Globe className="h-4 w-4" /> {t("Portfolio", "Portfolio")}
+                <Globe className="h-4 w-4" /> {"Portfolio"}
               </button>
               <button onClick={() => setTool("consistency")} className={tabBtn(tool === "consistency")}>
-                <Scale className="h-4 w-4" /> {t("Consistency", "তথ্যের মিল")}
+                <Scale className="h-4 w-4" /> {"Consistency"}
               </button>
               <button onClick={() => setTool("rewrite")} className={tabBtn(tool === "rewrite")}>
-                <Wand2 className="h-4 w-4" /> {t("Improve", "ঠিক করে দাও")}
+                <Wand2 className="h-4 w-4" /> {"Improve"}
               </button>
               <button onClick={() => setTool("writing")} className={tabBtn(tool === "writing")}>
-                <SpellCheck className="h-4 w-4" /> {t("Spelling", "বানান")}
+                <SpellCheck className="h-4 w-4" /> {"Spelling"}
               </button>
               <button onClick={() => setTool("fakejob")} className={tabBtn(tool === "fakejob")}>
-                <ShieldAlert className="h-4 w-4" /> {t("Fake job?", "ভুয়া job?")}
+                <ShieldAlert className="h-4 w-4" /> {"Fake job?"}
               </button>
               <button onClick={() => setTool("skillgap")} className={tabBtn(tool === "skillgap")}>
-                <Route className="h-4 w-4" /> {t("Skill gap", "Skill ঘাটতি")}
+                <Route className="h-4 w-4" /> {"Skill gap"}
               </button>
               <button onClick={() => setTool("interview")} className={tabBtn(tool === "interview")}>
-                <MessagesSquare className="h-4 w-4" /> {t("Interview", "Interview")}
+                <MessagesSquare className="h-4 w-4" /> {"Interview"}
               </button>
             </div>
 
@@ -607,13 +546,13 @@ export default function Home() {
                   <input
                     value={clTitle}
                     onChange={(e) => setClTitle(e.target.value)}
-                    placeholder={t("Job title (optional)", "Job title (ইচ্ছা হলে)")}
+                    placeholder={"Job title (optional)"}
                     className={inputCls}
                   />
                   <input
                     value={clCompany}
                     onChange={(e) => setClCompany(e.target.value)}
-                    placeholder={t("Company name (optional)", "Company-র নাম (ইচ্ছা হলে)")}
+                    placeholder={"Company name (optional)"}
                     className={inputCls}
                   />
                 </div>
@@ -621,7 +560,7 @@ export default function Home() {
                   value={clText}
                   onChange={(e) => setClText(e.target.value)}
                   rows={10}
-                  placeholder={t("Paste your cover letter here…", "Cover letter এখানে paste করো…")}
+                  placeholder={"Paste your cover letter here…"}
                   className={`mt-3 ${textareaCls}`}
                 />
                 <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
@@ -631,15 +570,12 @@ export default function Home() {
                     onChange={(e) => setClUseJd(e.target.checked)}
                     className="h-4 w-4 accent-[#0e7c7b]"
                   />
-                  {t(
-                    "Also match against the job description above",
-                    "উপরের job description-এর সাথেও মিলিয়ে দেখো"
-                  )}
+                  {"Also match against the job description above"}
                 </label>
                 {clError && <p className={errorBox}>{clError}</p>}
                 <button onClick={() => void runTool("cover")} disabled={clLoading} className={primaryBtn}>
                   {clLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
-                  {clLoading ? t("Checking…", "Check হচ্ছে…") : t("Check cover letter", "Cover letter check করো")}
+                  {clLoading ? "Checking…" : "Check cover letter"}
                 </button>
                 <button
                   onClick={() => {
@@ -651,14 +587,12 @@ export default function Home() {
                   className={sampleBtn}
                 >
                   <Sparkles className="h-4 w-4" />
-                  {t("Fill a sample cover letter", "Sample cover letter বসাও")}
+                  {"Fill a sample cover letter"}
                 </button>
                 {clReport && (
                   <ToolReportView
                     report={clReport}
-                    lang={lang}
-                    titleEn="Cover Letter Score"
-                    titleBn="Cover Letter Score"
+                    title="Cover Letter Score"
                   />
                 )}
               </div>
@@ -668,20 +602,20 @@ export default function Home() {
                 <input
                   value={emSubject}
                   onChange={(e) => setEmSubject(e.target.value)}
-                  placeholder={t("Email subject line", "Email-এর subject line")}
+                  placeholder={"Email subject line"}
                   className={inputCls}
                 />
                 <textarea
                   value={emBody}
                   onChange={(e) => setEmBody(e.target.value)}
                   rows={9}
-                  placeholder={t("Paste your application email here…", "Application email এখানে paste করো…")}
+                  placeholder={"Paste your application email here…"}
                   className={`mt-3 ${textareaCls}`}
                 />
                 {emError && <p className={errorBox}>{emError}</p>}
                 <button onClick={() => void runTool("email")} disabled={emLoading} className={primaryBtn}>
                   {emLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
-                  {emLoading ? t("Checking…", "Check হচ্ছে…") : t("Check email", "Email check করো")}
+                  {emLoading ? "Checking…" : "Check email"}
                 </button>
                 <button
                   onClick={() => {
@@ -692,14 +626,12 @@ export default function Home() {
                   className={sampleBtn}
                 >
                   <Sparkles className="h-4 w-4" />
-                  {t("Fill a sample email", "Sample email বসাও")}
+                  {"Fill a sample email"}
                 </button>
                 {emReport && (
                   <ToolReportView
                     report={emReport}
-                    lang={lang}
-                    titleEn="Application Email Score"
-                    titleBn="Application Email Score"
+                    title="Application Email Score"
                   />
                 )}
               </div>
@@ -707,35 +639,30 @@ export default function Home() {
             {tool === "github" && (
               <div className="mt-4">
                 <p className="mb-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                  {t(
-                    "Recruiters open your GitHub. We check your public profile, top repos, READMEs, activity and skill signals. Pinned repos are not visible via GitHub's public API, so your top repos by stars/recent activity are checked instead.",
-                    "Recruiter-রা তোমার GitHub খোলেন। Public profile, সেরা repo, README, সক্রিয়তা আর skill-এর প্রমাণ check করা হয়। Pinned repo GitHub-এর public API-তে দেখা যায় না, তাই star/সাম্প্রতিক কাজ অনুযায়ী সেরা repoগুলো check হয়।"
-                  )}
+                  {"Recruiters open your GitHub. We check your public profile, top repos, READMEs, activity and skill signals. Pinned repos are not visible via GitHub's public API, so your top repos by stars/recent activity are checked instead."}
                 </p>
                 <input
                   value={ghUsername}
                   onChange={(e) => setGhUsername(e.target.value)}
-                  placeholder={t("GitHub username or profile link, e.g. Naimur131251", "GitHub username বা profile link, যেমন Naimur131251")}
+                  placeholder={"GitHub username or profile link, e.g. Naimur131251"}
                   className={inputCls}
                 />
                 {ghError && <p className={errorBox}>{ghError}</p>}
                 <button onClick={() => void runProfileTool("github")} disabled={ghLoading} className={primaryBtn}>
                   {ghLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
-                  {ghLoading ? t("Checking GitHub…", "GitHub check হচ্ছে…") : t("Check GitHub profile", "GitHub profile check করো")}
+                  {ghLoading ? "Checking GitHub…" : "Check GitHub profile"}
                 </button>
                 {ghReport && (
                   <>
                     <ToolReportView
                       report={ghReport}
-                      lang={lang}
-                      titleEn="GitHub Profile Score"
-                      titleBn="GitHub Profile Score"
-                      subtitle={`${ghReport.profile.login} · ${ghReport.profile.publicRepos} ${t("public repos", "public repo")} · ${ghReport.profile.followers} ${t("followers", "follower")}`}
+                      title="GitHub Profile Score"
+                      subtitle={`${ghReport.profile.login} · ${ghReport.profile.publicRepos} ${"public repos"} · ${ghReport.profile.followers} ${"followers"}`}
                     />
                     {ghReport.profile.topRepos.length > 0 && (
                       <div className="mt-4 rounded-2xl border border-slate-200 p-4 dark:border-slate-700/60">
                         <p className="text-sm font-bold text-[#0b1f3a] dark:text-slate-100">
-                          {t("Top repos checked", "Check করা সেরা repo")}
+                          {"Top repos checked"}
                         </p>
                         <ul className="mt-2 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
                           {ghReport.profile.topRepos.map((r) => (
@@ -747,7 +674,7 @@ export default function Home() {
                                 ★ {r.stars}
                                 {r.language ? ` · ${r.language}` : ""}
                                 {` · README ${r.hasReadme ? "✓" : "✗"}`}
-                                {r.homepage ? ` · ${t("live link ✓", "live link ✓")}` : ""}
+                                {r.homepage ? ` · ${"live link ✓"}` : ""}
                               </span>
                             </li>
                           ))}
@@ -762,10 +689,7 @@ export default function Home() {
             {tool === "portfolio" && (
               <div className="mt-4">
                 <p className="mb-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                  {t(
-                    "We open your portfolio like a recruiter would: does it load, is it secure and mobile-friendly, can they contact you, and do your project links still work?",
-                    "Recruiter-এর মতো করে portfolio খুলে দেখা হয়: খোলে কিনা, নিরাপদ আর mobile-friendly কিনা, যোগাযোগ করা যায় কিনা, project linkগুলো এখনো কাজ করে কিনা।"
-                  )}
+                  {"We open your portfolio like a recruiter would: does it load, is it secure and mobile-friendly, can they contact you, and do your project links still work?"}
                 </p>
                 <input
                   value={pfUrl}
@@ -776,15 +700,13 @@ export default function Home() {
                 {pfError && <p className={errorBox}>{pfError}</p>}
                 <button onClick={() => void runProfileTool("portfolio")} disabled={pfLoading} className={primaryBtn}>
                   {pfLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
-                  {pfLoading ? t("Opening your portfolio…", "Portfolio খোলা হচ্ছে…") : t("Check portfolio website", "Portfolio website check করো")}
+                  {pfLoading ? "Opening your portfolio…" : "Check portfolio website"}
                 </button>
                 {pfReport && (
                   <ToolReportView
                     report={pfReport}
-                    lang={lang}
-                    titleEn="Portfolio Website Score"
-                    titleBn="Portfolio Website Score"
-                    subtitle={`${pfReport.site.finalUrl} · ${t("status", "status")} ${pfReport.site.status} · ${pfReport.site.linksOk}/${pfReport.site.linksChecked} ${t("sampled links open", "পরীক্ষা করা link খোলে")}`}
+                    title="Portfolio Website Score"
+                    subtitle={`${pfReport.site.finalUrl} · ${"status"} ${pfReport.site.status} · ${pfReport.site.linksOk}/${pfReport.site.linksChecked} ${"sampled links open"}`}
                   />
                 )}
               </div>
@@ -793,10 +715,7 @@ export default function Home() {
             {tool === "consistency" && (
               <div className="mt-4">
                 <p className="mb-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                  {t(
-                    "Recruiters compare your resume, LinkedIn and GitHub. Mismatched names, titles, dates or skills with no proof raise suspicion. LinkedIn cannot be read automatically — paste your headline, About and experience text below.",
-                    "Recruiter-রা resume, LinkedIn আর GitHub মিলিয়ে দেখেন। নাম, title, তারিখের গরমিল বা প্রমাণ ছাড়া skill সন্দেহ তৈরি করে। LinkedIn সরাসরি পড়া যায় না — headline, About আর experience-এর লেখা নিচে paste করো।"
-                  )}
+                  {"Recruiters compare your resume, LinkedIn and GitHub. Mismatched names, titles, dates or skills with no proof raise suspicion. LinkedIn cannot be read automatically — paste your headline, About and experience text below."}
                 </p>
                 <textarea
                   value={consResume}
@@ -804,8 +723,8 @@ export default function Home() {
                   rows={5}
                   placeholder={
                     report
-                      ? t("Leave empty to use the resume you just checked above, or paste another resume text…", "খালি রাখলে উপরে check করা resume-টাই ব্যবহার হবে, অথবা অন্য resume-এর লেখা paste করো…")
-                      : t("Paste your resume text here…", "Resume-এর লেখা এখানে paste করো…")
+                      ? "Leave empty to use the resume you just checked above, or paste another resume text…"
+                      : "Paste your resume text here…"
                   }
                   className={textareaCls}
                 />
@@ -813,19 +732,19 @@ export default function Home() {
                   value={consLinkedIn}
                   onChange={(e) => setConsLinkedIn(e.target.value)}
                   rows={5}
-                  placeholder={t("Paste your LinkedIn headline + About + experience text…", "LinkedIn headline + About + experience-এর লেখা paste করো…")}
+                  placeholder={"Paste your LinkedIn headline + About + experience text…"}
                   className={`mt-3 ${textareaCls}`}
                 />
                 <input
                   value={consGitHub}
                   onChange={(e) => setConsGitHub(e.target.value)}
-                  placeholder={t("GitHub username (optional if LinkedIn given)", "GitHub username (LinkedIn দিলে ইচ্ছা হলে)")}
+                  placeholder={"GitHub username (optional if LinkedIn given)"}
                   className={`mt-3 ${inputCls}`}
                 />
                 {consError && <p className={errorBox}>{consError}</p>}
                 <button onClick={() => void runProfileTool("consistency")} disabled={consLoading} className={primaryBtn}>
                   {consLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
-                  {consLoading ? t("Comparing…", "তুলনা হচ্ছে…") : t("Check consistency", "তথ্যের মিল check করো")}
+                  {consLoading ? "Comparing…" : "Check consistency"}
                 </button>
                 <button
                   onClick={() => {
@@ -839,31 +758,26 @@ export default function Home() {
                   className={sampleBtn}
                 >
                   <Sparkles className="h-4 w-4" />
-                  {t("Fill matching sample data", "মিল আছে এমন sample বসাও")}
+                  {"Fill matching sample data"}
                 </button>
                 {consReport && (
                   <>
                     {consReport.mismatches.length > 0 && (
                       <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-5 dark:border-red-500/30 dark:bg-red-500/10">
                         <p className="text-sm font-bold text-red-700 dark:text-red-300">
-                          {t("Mismatches found", "গরমিল পাওয়া গেছে")} ({consReport.mismatches.length})
+                          {"Mismatches found"} ({consReport.mismatches.length})
                         </p>
                         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-red-800 dark:text-red-200">
                           {consReport.mismatches.map((m, i) => (
-                            <li key={i}>{m[lang]}</li>
+                            <li key={i}>{m}</li>
                           ))}
                         </ul>
                       </div>
                     )}
                     <ToolReportView
                       report={consReport}
-                      lang={lang}
-                      titleEn="Consistency Score"
-                      titleBn="তথ্যের মিল Score"
-                      subtitle={t(
-                        "Text-signal based — a guide, not proof",
-                        "লেখার সংকেতের উপর ভিত্তি করে — নির্দেশনা, প্রমাণ না"
-                      )}
+                      title="Consistency Score"
+                      subtitle={"Text-signal based — a guide, not proof"}
                     />
                   </>
                 )}
@@ -873,17 +787,14 @@ export default function Home() {
             {tool === "rewrite" && (
               <div className="mt-4">
                 <p className="mb-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                  {t(
-                    "Paste a weak bullet or your summary and get 3 stronger versions. Facts are never invented — where a number would help you get a [bracket placeholder] to fill with your real number. With a Gemini API key on the server this uses AI; without one it uses honest rule-based suggestions, labelled as such.",
-                    "দুর্বল bullet বা summary paste করলে ৩টা শক্তিশালী version পাবে। তথ্য কখনো বানানো হয় না — সংখ্যা দরকার হলে [bracket placeholder] পাবে, নিজের বাস্তব সংখ্যা বসাতে হবে। Server-এ Gemini API key থাকলে AI ব্যবহার হবে; না থাকলে rule-based suggestion আসবে, সেটা পরিষ্কার লেখা থাকবে।"
-                  )}
+                  {"Paste a weak bullet or your summary and get 3 stronger versions. Facts are never invented — where a number would help you get a [bracket placeholder] to fill with your real number. With a Gemini API key on the server this uses AI; without one it uses honest rule-based suggestions, labelled as such."}
                 </p>
                 <div className="flex gap-2">
                   <button onClick={() => setRwType("bullet")} className={tabBtn(rwType === "bullet")}>
-                    {t("Bullet", "Bullet")}
+                    {"Bullet"}
                   </button>
                   <button onClick={() => setRwType("summary")} className={tabBtn(rwType === "summary")}>
-                    {t("Summary", "Summary")}
+                    {"Summary"}
                   </button>
                 </div>
                 <textarea
@@ -892,15 +803,15 @@ export default function Home() {
                   rows={rwType === "summary" ? 5 : 3}
                   placeholder={
                     rwType === "summary"
-                      ? t("Paste your current summary…", "তোমার বর্তমান summary paste করো…")
-                      : t("Paste one weak bullet…", "একটা দুর্বল bullet paste করো…")
+                      ? "Paste your current summary…"
+                      : "Paste one weak bullet…"
                   }
                   className={`mt-3 ${textareaCls}`}
                 />
                 <input
                   value={rwTitle}
                   onChange={(e) => setRwTitle(e.target.value)}
-                  placeholder={t("Target job title (optional)", "যে job চাও তার title (ইচ্ছা হলে)")}
+                  placeholder={"Target job title (optional)"}
                   className={`mt-3 ${inputCls}`}
                 />
                 <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
@@ -910,15 +821,12 @@ export default function Home() {
                     onChange={(e) => setRwUseJd(e.target.checked)}
                     className="h-4 w-4 accent-[#0e7c7b]"
                   />
-                  {t(
-                    "Also tailor to the job description above",
-                    "উপরের job description অনুযায়ীও সাজাও"
-                  )}
+                  {"Also tailor to the job description above"}
                 </label>
                 {rwError && <p className={errorBox}>{rwError}</p>}
                 <button onClick={() => void runRewrite()} disabled={rwLoading} className={primaryBtn}>
                   {rwLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Wand2 className="h-5 w-5" />}
-                  {rwLoading ? t("Improving…", "ঠিক করা হচ্ছে…") : t("Improve it", "ঠিক করে দাও")}
+                  {rwLoading ? "Improving…" : "Improve it"}
                 </button>
                 <button
                   onClick={() => {
@@ -930,31 +838,28 @@ export default function Home() {
                   className={sampleBtn}
                 >
                   <Sparkles className="h-4 w-4" />
-                  {t("Fill a weak sample", "দুর্বল sample বসাও")}
+                  {"Fill a weak sample"}
                 </button>
-                {rwResult && <RewriteOptions result={rwResult} lang={lang} />}
+                {rwResult && <RewriteOptions result={rwResult} />}
               </div>
             )}
 
             {tool === "writing" && (
               <div className="mt-4">
                 <p className="mb-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                  {t(
-                    "Spelling mistakes, repeated words, a/an errors and weak phrases — with suggestions. Tech words like Next.js, TypeScript and MongoDB are understood and not flagged.",
-                    "বানান ভুল, একই শব্দ দুইবার, a/an-এর ভুল আর দুর্বল লেখা — suggestionসহ। Next.js, TypeScript, MongoDB-র মতো tech শব্দ বোঝা হয়, ভুল ধরা হয় না।"
-                  )}
+                  {"Spelling mistakes, repeated words, a/an errors and weak phrases — with suggestions. Tech words like Next.js, TypeScript and MongoDB are understood and not flagged."}
                 </p>
                 <textarea
                   value={wrText}
                   onChange={(e) => setWrText(e.target.value)}
                   rows={8}
-                  placeholder={t("Paste resume text, cover letter, anything…", "Resume-এর লেখা, cover letter, যেকোনো লেখা paste করো…")}
+                  placeholder={"Paste resume text, cover letter, anything…"}
                   className={textareaCls}
                 />
                 {wrError && <p className={errorBox}>{wrError}</p>}
                 <button onClick={() => void runWriting()} disabled={wrLoading} className={primaryBtn}>
                   {wrLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <SpellCheck className="h-5 w-5" />}
-                  {wrLoading ? t("Checking…", "Check হচ্ছে…") : t("Check spelling & grammar", "বানান ও ব্যাকরণ check করো")}
+                  {wrLoading ? "Checking…" : "Check spelling & grammar"}
                 </button>
                 <div className="flex gap-2">
                   <button
@@ -963,7 +868,7 @@ export default function Home() {
                     className={sampleBtn}
                   >
                     <Sparkles className="h-4 w-4" />
-                    {t("Fill sample with errors", "ভুলসহ sample বসাও")}
+                    {"Fill sample with errors"}
                   </button>
                   {report?.parsedText && (
                     <button
@@ -975,7 +880,7 @@ export default function Home() {
                       className={sampleBtn}
                     >
                       <FileText className="h-4 w-4" />
-                      {t("Check my checked resume", "Check করা resume-টাই দেখো")}
+                      {"Check my checked resume"}
                     </button>
                   )}
                 </div>
@@ -984,15 +889,15 @@ export default function Home() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-sm font-bold text-[#0b1f3a] dark:text-slate-100">
                         {wrReport.summary.total === 0
-                          ? t("No problems found — clean writing.", "কোনো সমস্যা পাওয়া যায়নি — লেখা পরিষ্কার।")
-                          : `${wrReport.summary.spelling} ${t("spelling", "বানান")} · ${wrReport.summary.grammar} ${t("grammar/style", "ব্যাকরণ/style")} · ${wrReport.summary.words} ${t("words checked", "শব্দ check হয়েছে")}`}
+                          ? "No problems found — clean writing."
+                          : `${wrReport.summary.spelling} ${"spelling"} · ${wrReport.summary.grammar} ${"grammar/style"} · ${wrReport.summary.words} ${"words checked"}`}
                       </p>
                       {wrReport.findings.length > 0 && (
                         <button
                           onClick={async () => {
                             const lines = wrReport.findings.map(
                               (f) =>
-                                `- ${f.message.en}${f.suggestions?.length ? ` → ${f.suggestions.join(" / ")}` : ""}`
+                                `- ${f.message}${f.suggestions?.length ? ` → ${f.suggestions.join(" / ")}` : ""}`
                             );
                             try {
                               await navigator.clipboard.writeText(lines.join("\n"));
@@ -1005,7 +910,7 @@ export default function Home() {
                           className="flex items-center gap-1 rounded-full border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:border-[#0e7c7b] hover:text-[#0e7c7b] dark:border-slate-600 dark:text-slate-300 dark:hover:border-teal-400 dark:hover:text-teal-300"
                         >
                           {wrCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                          {wrCopied ? t("Copied", "Copy হয়েছে") : t("Copy fix list", "Fix list copy করো")}
+                          {wrCopied ? "Copied" : "Copy fix list"}
                         </button>
                       )}
                     </div>
@@ -1020,12 +925,12 @@ export default function Home() {
                           }`}
                         >
                           <p className="font-semibold text-slate-800 dark:text-slate-100">
-                            {f.message[lang]}
+                            {f.message}
                             {f.count && f.count > 1 ? ` (${f.count}×)` : ""}
                           </p>
                           {f.suggestions && f.suggestions.length > 0 && (
                             <p className="mt-1 text-[#0e7c7b] dark:text-teal-300">
-                              {t("Suggestion: ", "Suggestion: ")}
+                              {"Suggestion: "}
                               <strong>{f.suggestions.join(" / ")}</strong>
                             </p>
                           )}
@@ -1040,17 +945,15 @@ export default function Home() {
               </div>
             )}
 
-            {tool === "fakejob" && <FakeJobTool lang={lang} />}
+            {tool === "fakejob" && <FakeJobTool />}
             {tool === "skillgap" && (
               <SkillGapTool
-                lang={lang}
                 lastResumeText={report?.parsedText || text}
                 jobDescription={jobDescription}
               />
             )}
             {tool === "interview" && (
               <InterviewTool
-                lang={lang}
                 lastResumeText={report?.parsedText || text}
                 jobDescription={jobDescription}
               />
@@ -1061,8 +964,8 @@ export default function Home() {
 
       <footer className="border-t border-slate-200 bg-white py-6 dark:border-slate-700/60 dark:bg-[#0b1f3a]">
         <p className="text-center text-xs text-slate-500 dark:text-slate-400">
-          NLens — ATS Resume Checker · {t("Phase 5: Fake job check + Skill roadmap + Interview practice", "Phase 5: ভুয়া job check + Skill roadmap + Interview practice")} ·{" "}
-          {t("Scores are estimates, not a job guarantee.", "Scoreগুলো estimate, চাকরির প্রতিশ্রুতি না।")}
+          NLens — ATS Resume Checker · {"Phase 5: Fake job check + Skill roadmap + Interview practice"} ·{" "}
+          {"Scores are estimates, not a job guarantee."}
         </p>
       </footer>
     </main>

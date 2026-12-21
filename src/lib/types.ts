@@ -1,10 +1,4 @@
-export type Lang = "en" | "bn";
 export type CheckStatus = "pass" | "warn" | "fail";
-
-export interface LocalizedText {
-  en: string;
-  bn: string;
-}
 
 export interface AtsCheck {
   id: string;
@@ -12,16 +6,16 @@ export interface AtsCheck {
   max: number;
   points: number;
   status: CheckStatus;
-  title: LocalizedText;
-  message: LocalizedText;
-  fix: LocalizedText | null;
+  title: string;
+  message: string;
+  fix: string | null;
 }
 
 export interface AtsCategory {
   id: string;
   max: number;
   points: number;
-  title: LocalizedText;
+  title: string;
   checks: AtsCheck[];
 }
 
@@ -29,8 +23,8 @@ export interface PriorityFix {
   checkId: string;
   status: CheckStatus;
   lostPoints: number;
-  title: LocalizedText;
-  fix: LocalizedText;
+  title: string;
+  fix: string;
 }
 
 export interface AtsReport {
@@ -77,51 +71,8 @@ export interface ToolReport {
   stats: { words: number };
 }
 
-// ---- Phase 3 ----
-
-export interface SessionUser {
-  id: string;
-  name: string;
-  email: string;
-  image?: string | null;
-}
-
 export interface AppConfig {
-  demoMode: boolean;
-  googleEnabled: boolean;
-  aiEnabled?: boolean;
-}
-
-export interface CategoryScore {
-  id: string;
-  points: number;
-  max: number;
-  title: LocalizedText;
-}
-
-export interface CheckSummary {
-  id: string;
-  status: CheckStatus;
-  points: number;
-  max: number;
-  title: LocalizedText;
-}
-
-export interface SavedReportSummary {
-  id: string;
-  createdAt: string;
-  fileName: string;
-  generalScore: number;
-  categoryScores: CategoryScore[];
-  jobMatchScore: number | null;
-  jobTitle: string | null;
-  checksSummary: CheckSummary[];
-  matchedKeywords: KeywordResult[];
-  missingKeywords: KeywordResult[];
-}
-
-export interface SavedReport extends SavedReportSummary {
-  report: AtsReport;
+  aiEnabled: boolean;
 }
 
 export interface GitHubProfile {
@@ -163,7 +114,7 @@ export interface PortfolioReport extends ToolReport {
 }
 
 export interface ConsistencyReport extends ToolReport {
-  mismatches: LocalizedText[];
+  mismatches: string[];
   profile: { login: string; htmlUrl: string } | null;
 }
 
@@ -171,12 +122,12 @@ export interface ConsistencyReport extends ToolReport {
 
 export interface RewriteOption {
   text: string;
-  noteBn: string;
+  note: string;
 }
 
 export interface RewriteResult {
   mode: "ai" | "rule-based";
-  notice: LocalizedText | null;
+  notice: string | null;
   options: RewriteOption[];
 }
 
@@ -188,7 +139,7 @@ export interface WritingFinding {
   suggestions?: string[];
   index: number;
   context: string;
-  message: LocalizedText;
+  message: string;
 }
 
 export interface WritingReport {
@@ -229,14 +180,14 @@ export interface JobPostFlag {
   id: string;
   severity: "high" | "medium" | "low";
   points: number;
-  title: LocalizedText;
-  why: LocalizedText;
+  title: string;
+  why: string;
 }
 
 export interface JobPostTrust {
   id: string;
-  title: LocalizedText;
-  why: LocalizedText;
+  title: string;
+  why: string;
 }
 
 export interface JobPostReport {
@@ -244,8 +195,8 @@ export interface JobPostReport {
   riskLevel: "low" | "medium" | "high";
   redFlags: JobPostFlag[];
   trustSignals: JobPostTrust[];
-  checklist: LocalizedText[];
-  disclaimer: LocalizedText;
+  checklist: string[];
+  disclaimer: string;
   stats: { words: number; emails: string[]; hosts: string[] };
 }
 
@@ -267,21 +218,21 @@ export interface SkillGapReport {
   missingSkills: { name: string; importance: "required" | "preferred"; days: number }[];
   roadmap: { week: number; startDay: number; endDay: number; skills: RoadmapSkill[] }[];
   totalDays: number;
-  note: LocalizedText;
+  note: string;
 }
 
 export interface InterviewQuestion {
   skill: string;
   question: string;
   difficulty: "easy" | "medium" | "hard";
-  hintBn: string;
+  hint: string;
 }
 
 export interface InterviewReport {
   mode: "ai" | "rule-based";
-  notice: LocalizedText | null;
+  notice: string | null;
   total: number;
   skillsCovered: string[];
   projectsFound: string[];
-  groups: { id: string; title: LocalizedText; questions: InterviewQuestion[] }[];
+  groups: { id: string; title: string; questions: InterviewQuestion[] }[];
 }

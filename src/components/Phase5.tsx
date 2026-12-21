@@ -10,7 +10,7 @@ import {
   SAMPLE_GENUINE_JOB, SAMPLE_SCAM_JOB, SAMPLE_GAP_RESUME, SAMPLE_JOB_DESCRIPTION, SAMPLE_RESUME,
 } from "@/lib/sample";
 import type {
-  InterviewReport, JobPostReport, Lang, SkillGapReport,
+  InterviewReport, JobPostReport, SkillGapReport,
 } from "@/lib/types";
 
 const inputCls =
@@ -25,7 +25,7 @@ const errorBox =
   "mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:bg-red-500/10 dark:text-red-300";
 const noteCls = "mb-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400";
 
-async function postJson<T>(path: string, body: unknown, lang: Lang): Promise<T> {
+async function postJson<T>(path: string, body: unknown): Promise<T> {
   const res = await apiFetch(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -33,11 +33,7 @@ async function postJson<T>(path: string, body: unknown, lang: Lang): Promise<T> 
   });
   const data = await res.json().catch(() => null);
   if (!res.ok || !data?.ok) {
-    throw new Error(
-      lang === "bn"
-        ? data?.errorBn || "কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করো।"
-        : data?.error || "Something went wrong. Please try again."
-    );
+    throw new Error(data?.error || "Something went wrong. Please try again.");
   }
   return data.report as T;
 }
@@ -52,7 +48,7 @@ function downloadText(filename: string, content: string) {
   URL.revokeObjectURL(url);
 }
 
-function CopyButton({ text, lang, labelEn, labelBn }: { text: string; lang: Lang; labelEn: string; labelBn: string }) {
+function CopyButton({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <button
@@ -68,7 +64,7 @@ function CopyButton({ text, lang, labelEn, labelBn }: { text: string; lang: Lang
       className="flex items-center gap-1 rounded-full border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:border-[#0e7c7b] hover:text-[#0e7c7b] dark:border-slate-600 dark:text-slate-300 dark:hover:border-teal-400 dark:hover:text-teal-300"
     >
       {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-      {copied ? (lang === "bn" ? "Copy হয়েছে" : "Copied") : lang === "bn" ? labelBn : labelEn}
+      {copied ? "Copied" : label}
     </button>
   );
 }
@@ -77,8 +73,7 @@ function CopyButton({ text, lang, labelEn, labelBn }: { text: string; lang: Lang
 // Fake job post check
 // ---------------------------------------------------------------------------
 
-export function FakeJobTool({ lang }: { lang: Lang }) {
-  const t = (en: string, bn: string) => (lang === "bn" ? bn : en);
+export function FakeJobTool() {
   const [text, setText] = useState("");
   const [company, setCompany] = useState("");
   const [email, setEmail] = useState("");
@@ -90,16 +85,16 @@ export function FakeJobTool({ lang }: { lang: Lang }) {
   async function run() {
     setError(null);
     if (text.trim().length < 60) {
-      setError(t("Paste the full job post first.", "আগে পুরো job post paste করো।"));
+      setError("Paste the full job post first.");
       return;
     }
     setLoading(true);
     try {
       setReport(await postJson<JobPostReport>("/api/check-job-post", {
         text, company, contactEmail: email, jobUrl: url,
-      }, lang));
+      }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("Could not reach the NLens server (port 5000).", "NLens server-এ পৌঁছানো যাচ্ছে না (port 5000)।"));
+      setError(e instanceof Error ? e.message : "Could not reach the NLens server (port 5000).");
     } finally {
       setLoading(false);
     }
@@ -111,42 +106,39 @@ export function FakeJobTool({ lang }: { lang: Lang }) {
     low: "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-200",
   } as const;
   const levelLabel = {
-    high: t("HIGH RISK — do not pay or send documents", "বেশি ঝুঁকি — টাকা বা document পাঠিও না"),
-    medium: t("MEDIUM RISK — verify carefully first", "মাঝারি ঝুঁকি — আগে ভালো করে যাচাই করো"),
-    low: t("LOW RISK — still verify the company", "কম ঝুঁকি — তবু company যাচাই করো"),
+    high: "HIGH RISK — do not pay or send documents",
+    medium: "MEDIUM RISK — verify carefully first",
+    low: "LOW RISK — still verify the company",
   } as const;
 
   return (
     <div className="mt-4">
       <p className={noteCls}>
-        {t(
-          "Paste a job post before you apply. NLens looks for scam signals — fees, bKash/Nagad personal numbers, WhatsApp-only contact, guaranteed jobs, NID/bank details upfront — and trust signals like an official email and website. Signals only, not proof.",
-          "Apply করার আগে job post paste করো। NLens প্রতারণার সংকেত খোঁজে — fee, bKash/Nagad personal number, শুধু WhatsApp-এ যোগাযোগ, চাকরির guarantee, আগেভাগে NID/bank তথ্য — আর official email ও website-এর মতো আস্থার সংকেতও। এগুলো সংকেত, প্রমাণ না।"
-        )}
+        {"Paste a job post before you apply. NLens looks for scam signals — fees, bKash/Nagad personal numbers, WhatsApp-only contact, guaranteed jobs, NID/bank details upfront — and trust signals like an official email and website. Signals only, not proof."}
       </p>
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
         rows={9}
-        placeholder={t("Paste the full job post here…", "পুরো job post এখানে paste করো…")}
+        placeholder={"Paste the full job post here…"}
         className={textareaCls}
       />
       <div className="mt-3 grid gap-3 sm:grid-cols-3">
-        <input value={company} onChange={(e) => setCompany(e.target.value)} placeholder={t("Company name (optional)", "Company-র নাম (ইচ্ছা হলে)")} className={inputCls} />
-        <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("Contact email (optional)", "যোগাযোগের email (ইচ্ছা হলে)")} className={inputCls} />
-        <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder={t("Job link (optional)", "Job-এর link (ইচ্ছা হলে)")} className={inputCls} />
+        <input value={company} onChange={(e) => setCompany(e.target.value)} placeholder={"Company name (optional)"} className={inputCls} />
+        <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder={"Contact email (optional)"} className={inputCls} />
+        <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder={"Job link (optional)"} className={inputCls} />
       </div>
       {error && <p className={errorBox}>{error}</p>}
       <button onClick={() => void run()} disabled={loading} className={primaryBtn}>
         {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <ShieldAlert className="h-5 w-5" />}
-        {loading ? t("Checking…", "Check হচ্ছে…") : t("Check this job post", "এই job post check করো")}
+        {loading ? "Checking…" : "Check this job post"}
       </button>
       <div className="flex gap-2">
         <button onClick={() => setText(SAMPLE_SCAM_JOB)} disabled={loading} className={sampleBtn}>
-          <Sparkles className="h-4 w-4" /> {t("Fill a scam sample", "ভুয়া sample বসাও")}
+          <Sparkles className="h-4 w-4" /> {"Fill a scam sample"}
         </button>
         <button onClick={() => setText(SAMPLE_GENUINE_JOB)} disabled={loading} className={sampleBtn}>
-          <Sparkles className="h-4 w-4" /> {t("Fill a genuine sample", "আসল sample বসাও")}
+          <Sparkles className="h-4 w-4" /> {"Fill a genuine sample"}
         </button>
       </div>
 
@@ -157,7 +149,7 @@ export function FakeJobTool({ lang }: { lang: Lang }) {
               {report.riskLevel === "low" ? <ShieldCheck className="h-5 w-5" /> : <ShieldAlert className="h-5 w-5" />}
               {levelLabel[report.riskLevel]}
               <span className="ml-auto text-sm font-bold">
-                {t("Risk", "ঝুঁকি")} {report.riskScore}/100
+                {"Risk"} {report.riskScore}/100
               </span>
             </p>
             <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/70 dark:bg-slate-800/70">
@@ -166,13 +158,13 @@ export function FakeJobTool({ lang }: { lang: Lang }) {
                 style={{ width: `${Math.max(report.riskScore, 3)}%` }}
               />
             </div>
-            <p className="mt-3 text-xs leading-relaxed opacity-90">{report.disclaimer[lang]}</p>
+            <p className="mt-3 text-xs leading-relaxed opacity-90">{report.disclaimer}</p>
           </div>
 
           {report.redFlags.length > 0 && (
             <div className="mt-4">
               <p className="text-sm font-bold text-red-700 dark:text-red-300">
-                {t("Red flags found", "বিপদ সংকেত পাওয়া গেছে")} ({report.redFlags.length})
+                {"Red flags found"} ({report.redFlags.length})
               </p>
               <ul className="mt-2 space-y-2">
                 {report.redFlags.map((f) => (
@@ -181,9 +173,9 @@ export function FakeJobTool({ lang }: { lang: Lang }) {
                       ? <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-500" />
                       : <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />}
                     <span className="text-slate-800 dark:text-slate-100">
-                      <strong>{f.title[lang]}</strong>
+                      <strong>{f.title}</strong>
                       <br />
-                      <span className="text-slate-600 dark:text-slate-300">{f.why[lang]}</span>
+                      <span className="text-slate-600 dark:text-slate-300">{f.why}</span>
                     </span>
                   </li>
                 ))}
@@ -194,16 +186,16 @@ export function FakeJobTool({ lang }: { lang: Lang }) {
           {report.trustSignals.length > 0 && (
             <div className="mt-4">
               <p className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
-                {t("Trust signals found", "আস্থার সংকেত পাওয়া গেছে")} ({report.trustSignals.length})
+                {"Trust signals found"} ({report.trustSignals.length})
               </p>
               <ul className="mt-2 space-y-2">
                 {report.trustSignals.map((s) => (
                   <li key={s.id} className="flex gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm dark:border-emerald-500/30 dark:bg-emerald-500/10">
                     <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                     <span className="text-slate-800 dark:text-slate-100">
-                      <strong>{s.title[lang]}</strong>
+                      <strong>{s.title}</strong>
                       <br />
-                      <span className="text-slate-600 dark:text-slate-300">{s.why[lang]}</span>
+                      <span className="text-slate-600 dark:text-slate-300">{s.why}</span>
                     </span>
                   </li>
                 ))}
@@ -213,11 +205,11 @@ export function FakeJobTool({ lang }: { lang: Lang }) {
 
           <div className="mt-4 rounded-2xl border border-slate-200 p-4 dark:border-slate-700/60">
             <p className="text-sm font-bold text-[#0b1f3a] dark:text-slate-100">
-              {t("Safety checklist — before you apply", "নিরাপত্তা checklist — apply করার আগে")}
+              {"Safety checklist — before you apply"}
             </p>
             <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm text-slate-700 dark:text-slate-200">
               {report.checklist.map((c, i) => (
-                <li key={i}>{c[lang]}</li>
+                <li key={i}>{c}</li>
               ))}
             </ol>
           </div>
@@ -231,10 +223,9 @@ export function FakeJobTool({ lang }: { lang: Lang }) {
 // Skill gap + roadmap
 // ---------------------------------------------------------------------------
 
-export function SkillGapTool({ lang, lastResumeText, jobDescription }: {
-  lang: Lang; lastResumeText: string; jobDescription: string;
+export function SkillGapTool({ lastResumeText, jobDescription }: {
+  lastResumeText: string; jobDescription: string;
 }) {
-  const t = (en: string, bn: string) => (lang === "bn" ? bn : en);
   const [resume, setResume] = useState("");
   const [title, setTitle] = useState("");
   const [jd, setJd] = useState("");
@@ -265,11 +256,11 @@ export function SkillGapTool({ lang, lastResumeText, jobDescription }: {
     setError(null);
     const resumeText = resume.trim() || lastResumeText;
     if (resumeText.trim().length < 120) {
-      setError(t("Paste your resume text, or run a resume check above first.", "Resume-এর লেখা paste করো, অথবা আগে উপরে resume check চালাও।"));
+      setError("Paste your resume text, or run a resume check above first.");
       return;
     }
     if (!title.trim() && jd.trim().length < 80 && jobDescription.trim().length < 80) {
-      setError(t("Give a target job title and/or paste a job description.", "Target job title দাও আর/অথবা job description paste করো।"));
+      setError("Give a target job title and/or paste a job description.");
       return;
     }
     setLoading(true);
@@ -278,9 +269,9 @@ export function SkillGapTool({ lang, lastResumeText, jobDescription }: {
         resumeText,
         jobTitle: title,
         jobDescription: jd.trim() || jobDescription,
-      }, lang));
+      }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("Could not reach the NLens server (port 5000).", "NLens server-এ পৌঁছানো যাচ্ছে না (port 5000)।"));
+      setError(e instanceof Error ? e.message : "Could not reach the NLens server (port 5000).");
     } finally {
       setLoading(false);
     }
@@ -311,24 +302,21 @@ export function SkillGapTool({ lang, lastResumeText, jobDescription }: {
   return (
     <div className="mt-4">
       <p className={noteCls}>
-        {t(
-          "See exactly which skills stand between you and your target job, ordered into a week-by-week learning roadmap with a mini project for each skill. Tick skills off as you finish — progress is saved in your browser.",
-          "Target job-এর জন্য কোন skillগুলো ঘাটতি আছে হুবহু দেখো, সপ্তাহ অনুযায়ী সাজানো শেখার roadmapসহ — প্রতিটা skill-এর জন্য ছোট projectও আছে। শেষ হলে tick দাও, অগ্রগতি browser-এ save থাকবে।"
-        )}
+        {"See exactly which skills stand between you and your target job, ordered into a week-by-week learning roadmap with a mini project for each skill. Tick skills off as you finish — progress is saved in your browser."}
       </p>
       <textarea
         value={resume}
         onChange={(e) => setResume(e.target.value)}
         rows={5}
         placeholder={lastResumeText
-          ? t("Leave empty to use the resume you just checked above, or paste another resume text…", "খালি রাখলে উপরে check করা resume-টাই ব্যবহার হবে, অথবা অন্য resume-এর লেখা paste করো…")
-          : t("Paste your resume text here…", "Resume-এর লেখা এখানে paste করো…")}
+          ? "Leave empty to use the resume you just checked above, or paste another resume text…"
+          : "Paste your resume text here…"}
         className={textareaCls}
       />
       <input
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        placeholder={t("Target job title, e.g. Full-Stack Web Developer", "Target job title, যেমন Full-Stack Web Developer")}
+        placeholder={"Target job title, e.g. Full-Stack Web Developer"}
         className={`mt-3 ${inputCls}`}
       />
       <textarea
@@ -336,14 +324,14 @@ export function SkillGapTool({ lang, lastResumeText, jobDescription }: {
         onChange={(e) => setJd(e.target.value)}
         rows={5}
         placeholder={jobDescription.trim()
-          ? t("Leave empty to use the job description above, or paste a job post for an exact gap list…", "খালি রাখলে উপরের job description ব্যবহার হবে, অথবা হুবহু ঘাটতি পেতে job post paste করো…")
-          : t("Paste a job post for an exact gap list (optional if title given)…", "হুবহু ঘাটতির list পেতে job post paste করো (title দিলে ইচ্ছা হলে)…")}
+          ? "Leave empty to use the job description above, or paste a job post for an exact gap list…"
+          : "Paste a job post for an exact gap list (optional if title given)…"}
         className={`mt-3 ${textareaCls}`}
       />
       {error && <p className={errorBox}>{error}</p>}
       <button onClick={() => void run()} disabled={loading} className={primaryBtn}>
         {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
-        {loading ? t("Analysing…", "বিশ্লেষণ হচ্ছে…") : t("Find my skill gap", "আমার skill ঘাটতি বের করো")}
+        {loading ? "Analysing…" : "Find my skill gap"}
       </button>
       <button
         onClick={() => {
@@ -354,7 +342,7 @@ export function SkillGapTool({ lang, lastResumeText, jobDescription }: {
         disabled={loading}
         className={sampleBtn}
       >
-        <Sparkles className="h-4 w-4" /> {t("Fill sample resume + job", "Sample resume + job বসাও")}
+        <Sparkles className="h-4 w-4" /> {"Fill sample resume + job"}
       </button>
 
       {report && (
@@ -362,21 +350,21 @@ export function SkillGapTool({ lang, lastResumeText, jobDescription }: {
           <div className="rounded-2xl border border-slate-200 p-5 dark:border-slate-700/60">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p className="text-base font-extrabold text-[#0b1f3a] dark:text-slate-50">
-                {t("Readiness", "প্রস্তুতি")} {report.readiness}/100
+                {"Readiness"} {report.readiness}/100
                 {report.jobTitle ? ` · ${report.jobTitle}` : ""}
               </p>
               <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
-                {t("Gap", "ঘাটতি")} {report.gapPercent}% · ~{report.totalDays} {t("study days", "পড়ার দিন")}
+                {"Gap"} {report.gapPercent}% · ~{report.totalDays} {"study days"}
               </p>
             </div>
             <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700/60">
               <div className="h-full rounded-full bg-[#0e7c7b] dark:bg-teal-400" style={{ width: `${report.readiness}%` }} />
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{report.note[lang]}</p>
+            <p className="mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{report.note}</p>
             {report.matchedSkills.length > 0 && (
               <div className="mt-4">
                 <p className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
-                  {t("You already have", "তোমার already আছে")} ({report.matchedSkills.length})
+                  {"You already have"} ({report.matchedSkills.length})
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {report.matchedSkills.map((s) => (
@@ -390,7 +378,7 @@ export function SkillGapTool({ lang, lastResumeText, jobDescription }: {
             {report.missingSkills.length > 0 ? (
               <div className="mt-4">
                 <p className="text-sm font-bold text-red-700 dark:text-red-300">
-                  {t("Missing — learn in this order", "ঘাটতি — এই ক্রমে শেখো")} ({report.missingSkills.length})
+                  {"Missing — learn in this order"} ({report.missingSkills.length})
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {report.missingSkills.map((s) => (
@@ -407,7 +395,7 @@ export function SkillGapTool({ lang, lastResumeText, jobDescription }: {
               </div>
             ) : (
               <p className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
-                {t("No skill gap for this job — you match everything it asks for. Apply with confidence.", "এই job-এর জন্য কোনো skill ঘাটতি নেই — যা চেয়েছে সবই তোমার আছে। আত্মবিশ্বাস নিয়ে apply করো।")}
+                {"No skill gap for this job — you match everything it asks for. Apply with confidence."}
               </p>
             )}
           </div>
@@ -416,13 +404,13 @@ export function SkillGapTool({ lang, lastResumeText, jobDescription }: {
             <>
               <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-bold text-[#0b1f3a] dark:text-slate-100">
-                  {t("Week-by-week roadmap", "সপ্তাহ অনুযায়ী roadmap")}
+                  {"Week-by-week roadmap"}
                   <span className="ml-2 font-semibold text-slate-500 dark:text-slate-400">
-                    {report.missingSkills.filter((s) => done.includes(s.name)).length}/{report.missingSkills.length} {t("done", "শেষ")}
+                    {report.missingSkills.filter((s) => done.includes(s.name)).length}/{report.missingSkills.length} {"done"}
                   </span>
                 </p>
                 <span className="flex gap-2">
-                  <CopyButton text={markdown} lang={lang} labelEn="Copy roadmap" labelBn="Roadmap copy করো" />
+                  <CopyButton text={markdown} label="Copy roadmap" />
                   <button
                     onClick={() => downloadText("nlens-skill-roadmap.md", markdown)}
                     className="flex items-center gap-1 rounded-full border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:border-[#0e7c7b] hover:text-[#0e7c7b] dark:border-slate-600 dark:text-slate-300 dark:hover:border-teal-400 dark:hover:text-teal-300"
@@ -435,9 +423,9 @@ export function SkillGapTool({ lang, lastResumeText, jobDescription }: {
                 {report.roadmap.map((week) => (
                   <div key={week.week} className="rounded-2xl border border-slate-200 p-4 dark:border-slate-700/60">
                     <p className="text-sm font-extrabold text-[#0b1f3a] dark:text-slate-50">
-                      {t("Week", "সপ্তাহ")} {week.week}
+                      {"Week"} {week.week}
                       <span className="ml-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                        {t("day", "দিন")} {week.startDay}–{week.endDay}
+                        {"day"} {week.startDay}–{week.endDay}
                       </span>
                     </p>
                     <ul className="mt-3 space-y-3">
@@ -457,19 +445,19 @@ export function SkillGapTool({ lang, lastResumeText, jobDescription }: {
                                 {s.name}
                               </strong>
                               <span className="ml-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                                {s.importance === "required" ? t("required", "জরুরি") : t("preferred", "preferred")} · ~{s.days} {t("days", "দিন")}
+                                {s.importance === "required" ? "required" : "preferred"} · ~{s.days} {"days"}
                               </span>
                               <br />
                               <span className="text-slate-600 dark:text-slate-300">
-                                {t("Learn: ", "শেখো: ")}{s.topics.join(" · ")}
+                                {"Learn: "}{s.topics.join(" · ")}
                               </span>
                               <br />
                               <span className="text-slate-600 dark:text-slate-300">
-                                {t("Project: ", "Project: ")}{s.project}
+                                {"Project: "}{s.project}
                               </span>
                               <br />
                               <span className="text-xs text-[#0e7c7b] dark:text-teal-300">
-                                {t("Free resource: ", "Free resource: ")}{s.resource}
+                                {"Free resource: "}{s.resource}
                               </span>
                             </span>
                           </li>
@@ -491,10 +479,9 @@ export function SkillGapTool({ lang, lastResumeText, jobDescription }: {
 // Interview questions + practice mode
 // ---------------------------------------------------------------------------
 
-export function InterviewTool({ lang, lastResumeText, jobDescription }: {
-  lang: Lang; lastResumeText: string; jobDescription: string;
+export function InterviewTool({ lastResumeText, jobDescription }: {
+  lastResumeText: string; jobDescription: string;
 }) {
-  const t = (en: string, bn: string) => (lang === "bn" ? bn : en);
   const [resume, setResume] = useState("");
   const [title, setTitle] = useState("");
   const [jd, setJd] = useState("");
@@ -521,7 +508,7 @@ export function InterviewTool({ lang, lastResumeText, jobDescription }: {
     setError(null);
     const resumeText = resume.trim() || lastResumeText;
     if (resumeText.trim().length < 120) {
-      setError(t("Paste your resume text, or run a resume check above first.", "Resume-এর লেখা paste করো, অথবা আগে উপরে resume check চালাও।"));
+      setError("Paste your resume text, or run a resume check above first.");
       return;
     }
     setLoading(true);
@@ -530,13 +517,13 @@ export function InterviewTool({ lang, lastResumeText, jobDescription }: {
         resumeText,
         jobTitle: title,
         jobDescription: jd.trim() || jobDescription,
-      }, lang);
+      });
       setReport(r);
       setPractice(false);
       setPracticeIdx(0);
       setSeconds(0);
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("Could not reach the NLens server (port 5000).", "NLens server-এ পৌঁছানো যাচ্ছে না (port 5000)।"));
+      setError(e instanceof Error ? e.message : "Could not reach the NLens server (port 5000).");
     } finally {
       setLoading(false);
     }
@@ -546,10 +533,10 @@ export function InterviewTool({ lang, lastResumeText, jobDescription }: {
     if (!report) return "";
     const lines = [`NLens Interview Questions (${report.total})`, ""];
     for (const g of report.groups) {
-      lines.push(`== ${g.title.en} ==`);
+      lines.push(`== ${g.title} ==`);
       g.questions.forEach((q, i) => {
         lines.push(`${i + 1}. [${q.skill} · ${q.difficulty}] ${q.question}`);
-        if (q.hintBn) lines.push(`   Hint: ${q.hintBn}`);
+        if (q.hint) lines.push(`   Hint: ${q.hint}`);
       });
       lines.push("");
     }
@@ -570,24 +557,21 @@ export function InterviewTool({ lang, lastResumeText, jobDescription }: {
   return (
     <div className="mt-4">
       <p className={noteCls}>
-        {t(
-          "Practice questions built from your resume skills, your projects, the skills this job needs that you are missing, plus HR questions — each with a Bangla hint on what the interviewer is checking. With a Gemini key on the server, extra AI-tailored questions are added and labelled.",
-          "তোমার resume-র skill, project, এই job-এর ঘাটতি skill আর HR প্রশ্ন মিলিয়ে practice প্রশ্ন — প্রতিটার সাথে বাংলায় hint, interviewer কী যাচাই করছে। Server-এ Gemini key থাকলে বাড়তি AI-tailored প্রশ্ন যোগ হবে, সেটা লেখা থাকবে।"
-        )}
+        {"Practice questions built from your resume skills, your projects, the skills this job needs that you are missing, plus HR questions — each with a hint on what the interviewer is checking. With a Gemini key on the server, extra AI-tailored questions are added and labelled."}
       </p>
       <textarea
         value={resume}
         onChange={(e) => setResume(e.target.value)}
         rows={5}
         placeholder={lastResumeText
-          ? t("Leave empty to use the resume you just checked above, or paste another resume text…", "খালি রাখলে উপরে check করা resume-টাই ব্যবহার হবে, অথবা অন্য resume-এর লেখা paste করো…")
-          : t("Paste your resume text here…", "Resume-এর লেখা এখানে paste করো…")}
+          ? "Leave empty to use the resume you just checked above, or paste another resume text…"
+          : "Paste your resume text here…"}
         className={textareaCls}
       />
       <input
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        placeholder={t("Target job title (optional)", "Target job title (ইচ্ছা হলে)")}
+        placeholder={"Target job title (optional)"}
         className={`mt-3 ${inputCls}`}
       />
       <textarea
@@ -595,14 +579,14 @@ export function InterviewTool({ lang, lastResumeText, jobDescription }: {
         onChange={(e) => setJd(e.target.value)}
         rows={4}
         placeholder={jobDescription.trim()
-          ? t("Leave empty to use the job description above, or paste a job post…", "খালি রাখলে উপরের job description ব্যবহার হবে, অথবা job post paste করো…")
-          : t("Paste a job post for gap questions (optional)…", "ঘাটতির প্রশ্ন পেতে job post paste করো (ইচ্ছা হলে)…")}
+          ? "Leave empty to use the job description above, or paste a job post…"
+          : "Paste a job post for gap questions (optional)…"}
         className={`mt-3 ${textareaCls}`}
       />
       {error && <p className={errorBox}>{error}</p>}
       <button onClick={() => void run()} disabled={loading} className={primaryBtn}>
         {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
-        {loading ? t("Preparing questions…", "প্রশ্ন তৈরি হচ্ছে…") : t("Get interview questions", "Interview প্রশ্ন নাও")}
+        {loading ? "Preparing questions…" : "Get interview questions"}
       </button>
       <button
         onClick={() => {
@@ -613,14 +597,14 @@ export function InterviewTool({ lang, lastResumeText, jobDescription }: {
         disabled={loading}
         className={sampleBtn}
       >
-        <Sparkles className="h-4 w-4" /> {t("Fill sample resume + job", "Sample resume + job বসাও")}
+        <Sparkles className="h-4 w-4" /> {"Fill sample resume + job"}
       </button>
 
       {report && (
         <div className="mt-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-bold text-[#0b1f3a] dark:text-slate-100">
-              {report.total} {t("questions", "প্রশ্ন")}
+              {report.total} {"questions"}
               {report.skillsCovered.length > 0 && (
                 <span className="ml-2 font-semibold text-slate-500 dark:text-slate-400">
                   {report.skillsCovered.join(" · ")}
@@ -638,9 +622,9 @@ export function InterviewTool({ lang, lastResumeText, jobDescription }: {
                 className="flex items-center gap-1 rounded-full bg-[#0b1f3a] px-3 py-1 text-xs font-bold text-white transition hover:bg-[#12305c] dark:bg-teal-500 dark:text-[#081426] dark:hover:bg-teal-400"
               >
                 <Play className="h-3.5 w-3.5" />
-                {practice ? t("Show all questions", "সব প্রশ্ন দেখাও") : t("Practice mode", "Practice mode")}
+                {practice ? "Show all questions" : "Practice mode"}
               </button>
-              <CopyButton text={asText} lang={lang} labelEn="Copy all" labelBn="সব copy করো" />
+              <CopyButton text={asText} label="Copy all" />
               <button
                 onClick={() => downloadText("nlens-interview-questions.txt", asText)}
                 className="flex items-center gap-1 rounded-full border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:border-[#0e7c7b] hover:text-[#0e7c7b] dark:border-slate-600 dark:text-slate-300 dark:hover:border-teal-400 dark:hover:text-teal-300"
@@ -651,7 +635,7 @@ export function InterviewTool({ lang, lastResumeText, jobDescription }: {
           </div>
           {report.notice && (
             <p className="mt-3 rounded-xl bg-slate-100 px-4 py-2.5 text-xs font-medium text-slate-600 dark:bg-slate-700/40 dark:text-slate-300">
-              {report.notice[lang]}
+              {report.notice}
             </p>
           )}
 
@@ -659,7 +643,7 @@ export function InterviewTool({ lang, lastResumeText, jobDescription }: {
             <div className="mt-4 rounded-2xl border border-slate-200 p-6 dark:border-slate-700/60">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
                 <span>
-                  {current.group[lang]} · {practiceIdx + 1}/{flat.length}
+                  {current.group} · {practiceIdx + 1}/{flat.length}
                 </span>
                 <span className="flex items-center gap-1">
                   <Timer className="h-4 w-4" /> {mm}:{ss}
@@ -677,11 +661,11 @@ export function InterviewTool({ lang, lastResumeText, jobDescription }: {
                 {current.question}
               </p>
               <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-                {t("Answer out loud first, then check the hint.", "আগে মুখে উত্তর দাও, তারপর hint দেখো।")}
+                {"Answer out loud first, then check the hint."}
               </p>
-              {showHint && current.hintBn && (
+              {showHint && current.hint && (
                 <p className="mt-3 rounded-xl bg-teal-50 px-4 py-3 text-sm leading-relaxed text-teal-900 dark:bg-teal-500/10 dark:text-teal-100">
-                  {current.hintBn}
+                  {current.hint}
                 </p>
               )}
               <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -693,14 +677,14 @@ export function InterviewTool({ lang, lastResumeText, jobDescription }: {
                   disabled={practiceIdx === 0}
                   className="flex items-center gap-1 rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 transition disabled:opacity-40 dark:border-slate-600 dark:text-slate-200"
                 >
-                  <ChevronLeft className="h-4 w-4" /> {t("Previous", "আগেরটা")}
+                  <ChevronLeft className="h-4 w-4" /> {"Previous"}
                 </button>
                 <button
                   onClick={() => setShowHint(!showHint)}
                   className="flex items-center gap-1 rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 transition dark:border-slate-600 dark:text-slate-200"
                 >
                   {showHint ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  {showHint ? t("Hide hint", "Hint লুকাও") : t("Show hint", "Hint দেখাও")}
+                  {showHint ? "Hide hint" : "Show hint"}
                 </button>
                 <button
                   onClick={() => {
@@ -710,7 +694,7 @@ export function InterviewTool({ lang, lastResumeText, jobDescription }: {
                   disabled={practiceIdx >= flat.length - 1}
                   className="ml-auto flex items-center gap-1 rounded-xl bg-[#0e7c7b] px-3 py-2 text-sm font-bold text-white transition disabled:opacity-40 dark:bg-teal-500 dark:text-[#081426]"
                 >
-                  {t("Next", "পরেরটা")} <ChevronRight className="h-4 w-4" />
+                  {"Next"} <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
             </div>
@@ -719,7 +703,7 @@ export function InterviewTool({ lang, lastResumeText, jobDescription }: {
               {report.groups.map((g) => (
                 <div key={g.id}>
                   <p className="text-sm font-extrabold text-[#0b1f3a] dark:text-slate-50">
-                    {g.title[lang]} ({g.questions.length})
+                    {g.title} ({g.questions.length})
                   </p>
                   <ol className="mt-2 space-y-2">
                     {g.questions.map((q, i) => (
@@ -733,8 +717,8 @@ export function InterviewTool({ lang, lastResumeText, jobDescription }: {
                           </span>
                         </span>
                         <p className="mt-1.5 font-semibold text-slate-800 dark:text-slate-100">{q.question}</p>
-                        {q.hintBn && (
-                          <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{q.hintBn}</p>
+                        {q.hint && (
+                          <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{q.hint}</p>
                         )}
                       </li>
                     ))}
