@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 
-import { CheckCircle2, AlertTriangle, XCircle, Eye, Wrench, Target, ShieldAlert } from "lucide-react";
+import { CheckCircle2, AlertTriangle, XCircle, Eye, Wrench, Target, ShieldAlert, Share2, ImageDown, Copy, Check } from "lucide-react";
 import type { AtsCategory, AtsCheck, AtsReport, CheckStatus, PriorityFix, ToolReport } from "@/lib/types";
+import { buildShareText, scoreCardBlob } from "@/lib/shareCard";
 import { ImproveButton } from "@/components/Rewrite";
 import { Wand2 } from "lucide-react";
 
@@ -198,6 +199,90 @@ export function ToolReportView({
   );
 }
 
+function ShareScore({ report }: { report: AtsReport }) {
+  const [copied, setCopied] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function downloadCard() {
+    setError(null);
+    setDownloading(true);
+    try {
+      const blob = await scoreCardBlob(report);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "nlens-score.png";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setError("Could not create the score card image in this browser.");
+    } finally {
+      setDownloading(false);
+    }
+  }
+
+  async function copyShareText() {
+    const text = buildShareText(report);
+    setError(null);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        // Older browsers / non-secure contexts: temporary textarea fallback.
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(textarea);
+        if (!ok) throw new Error("copy failed");
+      }
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setError("Copy failed — your browser blocked clipboard access.");
+    }
+  }
+
+  const btn =
+    "flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] disabled:opacity-60";
+
+  return (
+    <div className={`mt-6 ${card}`}>
+      <h3 className={`flex items-center gap-2 ${heading}`}>
+        <Share2 className="h-5 w-5 text-[#0e7c7b] dark:text-teal-300" />
+        {"Share your score"}
+      </h3>
+      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        {"Download a score card image or copy a ready-made post for LinkedIn. The card shows scores only — no name and nothing from your resume."}
+      </p>
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+        <button
+          onClick={() => void downloadCard()}
+          disabled={downloading}
+          className={`${btn} bg-[#0e7c7b] text-white shadow-sm hover:bg-[#0a6363] hover:shadow-md dark:bg-teal-500 dark:text-[#081426] dark:hover:bg-teal-400`}
+        >
+          <ImageDown className="h-4 w-4" />
+          {downloading ? "Creating card…" : "Download score card (PNG)"}
+        </button>
+        <button
+          onClick={() => void copyShareText()}
+          className={`${btn} border border-slate-300 text-slate-700 hover:border-[#0e7c7b] hover:text-[#0e7c7b] dark:border-slate-600 dark:text-slate-200 dark:hover:border-teal-400 dark:hover:text-teal-300`}
+        >
+          {copied ? <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> : <Copy className="h-4 w-4" />}
+          {copied ? "Copied" : "Copy share text"}
+        </button>
+      </div>
+      {error && (
+        <p className="mt-3 text-sm font-medium text-red-600 dark:text-red-400">{error}</p>
+      )}
+    </div>
+  );
+}
+
 export default function Report({ report }: { report: AtsReport }) {
   const match = report.jobMatch;
 
@@ -225,7 +310,7 @@ export default function Report({ report }: { report: AtsReport }) {
               {scoreLabel(report.score)}
             </p>
             <p className="mt-1 text-center text-xs text-slate-500 dark:text-slate-400 sm:text-left">
-              {report.stats.words} {"words"}
+              {`${report.stats.words} words`}
               {report.stats.pages ? ` · ${report.stats.pages} ${"page(s)"}` : ""}
               {` · ${report.stats.bullets} bullets · ${report.stats.skillsDetected} ${"skills detected"}`}
             </p>
@@ -240,6 +325,8 @@ export default function Report({ report }: { report: AtsReport }) {
           </div>
         </div>
       </div>
+
+      <ShareScore report={report} />
 
       {report.jobPostRisk && report.jobPostRisk.riskLevel !== "low" && (
         <div

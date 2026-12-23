@@ -12,7 +12,7 @@ import { ScoreCircle } from "@/components/Report";
 import { ImproveButton } from "@/components/Rewrite";
 import { apiFetch } from "@/lib/api";
 import { emptyBuilder, emptyEntry, SAMPLE_BUILDER, builderFromParsedText } from "@/lib/builder";
-import type { AtsReport, BuilderData, BuilderEntry } from "@/lib/types";
+import type { AtsReport, BuilderData, BuilderEntry, BuilderTemplate } from "@/lib/types";
 
 const inputCls =
   "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-[#0e7c7b] focus:ring-2 focus:ring-teal-100 dark:border-slate-600 dark:bg-[#0a1c30] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-teal-400 dark:focus:ring-teal-500/20";
@@ -24,12 +24,98 @@ const smallBtn =
 
 type EntryKey = "experience" | "projects" | "education";
 
+const TEMPLATES: { id: BuilderTemplate; label: string; hint: string }[] = [
+  { id: "classic", label: "Classic", hint: "Navy name, teal headings" },
+  { id: "modern", label: "Modern", hint: "Teal accent bar and headings" },
+  { id: "minimal", label: "Minimal", hint: "Plain black and gray" },
+  { id: "compact", label: "Compact", hint: "Smaller text, tighter spacing" },
+];
+
+const TEMPLATE_IDS = TEMPLATES.map((t) => t.id);
+
+// Live-preview look per template. All four stay single-column with standard
+// headings, so every one is ATS-safe; only colour, size and spacing change.
+const PREVIEW_STYLES: Record<
+  BuilderTemplate,
+  {
+    page: string;
+    accentBar: boolean;
+    name: string;
+    title: string;
+    contact: string;
+    heading: string;
+    body: string;
+    entry: string;
+    entryTitle: string;
+    entryMeta: string;
+    bullet: string;
+  }
+> = {
+  classic: {
+    page: "p-7",
+    accentBar: false,
+    name: "text-[22px] font-extrabold leading-tight text-slate-900",
+    title: "mt-0.5 text-sm font-semibold text-[#0e7c7b]",
+    contact: "text-xs text-slate-600",
+    heading:
+      "mt-5 border-b border-slate-300 pb-1 text-[13px] font-bold uppercase tracking-wider text-[#0e7c7b]",
+    body: "mt-2 text-[13px] leading-relaxed text-slate-800",
+    entry: "mt-3",
+    entryTitle: "text-[13px] font-bold text-slate-900",
+    entryMeta: "text-xs text-slate-600",
+    bullet: "pl-4 text-[13px] leading-relaxed text-slate-800 [text-indent:-0.85rem]",
+  },
+  modern: {
+    page: "p-7",
+    accentBar: true,
+    name: "text-[24px] font-extrabold leading-tight tracking-tight text-[#0b1f3a]",
+    title: "mt-1 text-xs font-bold uppercase tracking-[0.18em] text-[#0e7c7b]",
+    contact: "text-xs text-slate-600",
+    heading:
+      "mt-5 rounded-md bg-teal-50 px-2.5 py-1.5 text-[13px] font-bold uppercase tracking-wider text-[#0e7c7b]",
+    body: "mt-2 text-[13px] leading-relaxed text-slate-800",
+    entry: "mt-3",
+    entryTitle: "text-[13px] font-bold text-[#0b1f3a]",
+    entryMeta: "text-xs font-medium text-[#0e7c7b]",
+    bullet: "pl-4 text-[13px] leading-relaxed text-slate-800 [text-indent:-0.85rem]",
+  },
+  minimal: {
+    page: "p-7",
+    accentBar: false,
+    name: "text-[20px] font-bold leading-tight text-black",
+    title: "mt-0.5 text-sm font-medium text-gray-600",
+    contact: "text-xs text-gray-600",
+    heading:
+      "mt-5 border-b border-gray-300 pb-1 text-[13px] font-bold uppercase tracking-wider text-black",
+    body: "mt-2 text-[13px] leading-relaxed text-gray-800",
+    entry: "mt-3",
+    entryTitle: "text-[13px] font-bold text-black",
+    entryMeta: "text-xs text-gray-600",
+    bullet: "pl-4 text-[13px] leading-relaxed text-gray-800 [text-indent:-0.85rem]",
+  },
+  compact: {
+    page: "p-5",
+    accentBar: false,
+    name: "text-[18px] font-extrabold leading-tight text-slate-900",
+    title: "mt-0.5 text-xs font-semibold text-[#0e7c7b]",
+    contact: "text-[11px] leading-snug text-slate-600",
+    heading:
+      "mt-3 border-b border-slate-300 pb-0.5 text-[11px] font-bold uppercase tracking-wider text-[#0e7c7b]",
+    body: "mt-1 text-xs leading-snug text-slate-800",
+    entry: "mt-2",
+    entryTitle: "text-xs font-bold text-slate-900",
+    entryMeta: "text-[11px] leading-snug text-slate-600",
+    bullet: "pl-4 text-xs leading-snug text-slate-800 [text-indent:-0.85rem]",
+  },
+};
+
 export default function BuilderPage() {
   const [data, setData] = useState<BuilderData>(emptyBuilder());
   const [loaded, setLoaded] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [downloading, setDownloading] = useState(false);
+  const [template, setTemplate] = useState<BuilderTemplate>("classic");
+  const [downloading, setDownloading] = useState<"pdf" | "docx" | null>(null);
   const [checking, setChecking] = useState(false);
   const [checkReport, setCheckReport] = useState<AtsReport | null>(null);
 
@@ -37,7 +123,11 @@ export default function BuilderPage() {
   useEffect(() => {
     try {
       const raw = localStorage.getItem("nlens-builder-draft");
-      if (raw) setData({ ...emptyBuilder(), ...JSON.parse(raw) });
+      if (raw) {
+        const { template: savedTemplate, ...savedData } = JSON.parse(raw);
+        setData({ ...emptyBuilder(), ...savedData });
+        if (TEMPLATE_IDS.includes(savedTemplate)) setTemplate(savedTemplate);
+      }
     } catch {
       // corrupted draft — start fresh
     }
@@ -48,11 +138,14 @@ export default function BuilderPage() {
   useEffect(() => {
     if (!loaded) return;
     try {
-      localStorage.setItem("nlens-builder-draft", JSON.stringify(data));
+      localStorage.setItem(
+        "nlens-builder-draft",
+        JSON.stringify({ ...data, template })
+      );
     } catch {
       // storage full/unavailable — draft simply won't persist
     }
-  }, [data, loaded]);
+  }, [data, template, loaded]);
 
   const set = <K extends keyof BuilderData>(key: K, value: BuilderData[K]) =>
     setData((d) => ({ ...d, [key]: value }));
@@ -100,6 +193,7 @@ export default function BuilderPage() {
 
   function clearDraft() {
     setData(emptyBuilder());
+    setTemplate("classic");
     setCheckReport(null);
     setNotice(null);
     try {
@@ -109,25 +203,25 @@ export default function BuilderPage() {
     }
   }
 
-  async function downloadPdf() {
+  async function downloadResume(kind: "pdf" | "docx") {
     setError(null);
-    setDownloading(true);
+    setDownloading(kind);
     try {
-      const res = await apiFetch("/api/resume/pdf", {
+      const res = await apiFetch(`/api/resume/${kind}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify({ ...data, template }),
       });
       if (!res.ok) {
         const err = await res.json().catch(() => null);
-        setError(err?.error || "Could not generate the PDF.");
+        setError(err?.error || `Could not generate the ${kind.toUpperCase()}.`);
         return;
       }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${data.name.trim().replace(/\s+/g, "-") || "NLens"}-Resume.pdf`;
+      a.download = `${data.name.trim().replace(/\s+/g, "-") || "NLens"}-Resume.${kind}`;
       a.click();
       URL.revokeObjectURL(url);
     } catch {
@@ -135,7 +229,7 @@ export default function BuilderPage() {
         "Could not reach the NLens server. It may be waking up — please wait a few seconds and try again."
       );
     } finally {
-      setDownloading(false);
+      setDownloading(null);
     }
   }
 
@@ -292,28 +386,75 @@ export default function BuilderPage() {
     </div>
   );
 
+  const preview = PREVIEW_STYLES[template];
+
   const previewEntry = (e: BuilderEntry, i: number) => (
-    <div key={i} className="mt-3">
-      <p className="text-[13px] font-bold text-slate-900">
+    <div key={i} className={preview.entry}>
+      <p className={preview.entryTitle}>
         {[e.title, e.subtitle].filter(Boolean).join(" — ")}
       </p>
       {[e.link, e.tech, e.dates].filter(Boolean).length > 0 && (
-        <p className="text-xs text-slate-600">{[e.link, e.tech, e.dates].filter(Boolean).join(", ")}</p>
+        <p className={preview.entryMeta}>{[e.link, e.tech, e.dates].filter(Boolean).join(", ")}</p>
       )}
       <ul className="mt-1 space-y-0.5">
         {e.bullets.filter(Boolean).map((b, bi) => (
-          <li key={bi} className="pl-4 text-[13px] leading-relaxed text-slate-800 [text-indent:-0.85rem]">
+          <li key={bi} className={preview.bullet}>
             •&nbsp;&nbsp;{b}
           </li>
         ))}
       </ul>
     </div>
   );
-  const previewHeading = (label: string) => (
-    <h3 className="mt-5 border-b border-slate-300 pb-1 text-[13px] font-bold uppercase tracking-wider text-[#0e7c7b]">
-      {label}
-    </h3>
-  );
+  const previewHeading = (label: string) => <h3 className={preview.heading}>{label}</h3>;
+
+  // Mini swatch shown inside each template option button.
+  const templateSwatch = (id: BuilderTemplate) => {
+    const bar = (cls: string) => <span className={`block rounded-full ${cls}`} />;
+    if (id === "modern")
+      return (
+        <span className="block overflow-hidden rounded-md bg-white ring-1 ring-slate-200">
+          <span className="block h-1.5 bg-[#0e7c7b]" />
+          <span className="block space-y-1 p-1.5">
+            {bar("h-1.5 w-3/5 bg-[#0b1f3a]")}
+            {bar("h-1 w-2/5 bg-[#0e7c7b]")}
+            {bar("h-1 w-full bg-teal-100")}
+            {bar("h-1 w-11/12 bg-slate-200")}
+            {bar("h-1 w-4/5 bg-slate-200")}
+          </span>
+        </span>
+      );
+    if (id === "minimal")
+      return (
+        <span className="block space-y-1 rounded-md bg-white p-1.5 ring-1 ring-slate-200">
+          {bar("h-1.5 w-3/5 bg-black")}
+          {bar("h-1 w-2/5 bg-gray-400")}
+          {bar("h-px w-full bg-gray-300")}
+          {bar("h-1 w-11/12 bg-gray-200")}
+          {bar("h-1 w-4/5 bg-gray-200")}
+        </span>
+      );
+    if (id === "compact")
+      return (
+        <span className="block space-y-0.5 rounded-md bg-white p-1.5 ring-1 ring-slate-200">
+          {bar("h-1 w-3/5 bg-slate-900")}
+          {bar("h-0.5 w-2/5 bg-[#0e7c7b]")}
+          {bar("h-0.5 w-full bg-slate-200")}
+          {bar("h-0.5 w-11/12 bg-slate-200")}
+          {bar("h-0.5 w-full bg-slate-200")}
+          {bar("h-0.5 w-4/5 bg-slate-200")}
+          {bar("h-0.5 w-11/12 bg-slate-200")}
+        </span>
+      );
+    return (
+      <span className="block space-y-1 rounded-md bg-white p-1.5 ring-1 ring-slate-200">
+        {bar("h-1.5 w-3/5 bg-slate-900")}
+        {bar("h-1 w-2/5 bg-[#0e7c7b]")}
+        {bar("h-px w-full bg-slate-300")}
+        {bar("h-1 w-11/12 bg-slate-200")}
+        {bar("h-1 w-4/5 bg-slate-200")}
+      </span>
+    );
+  };
 
   return (
     <main className="min-h-screen">
@@ -326,7 +467,7 @@ export default function BuilderPage() {
           className="anim-fade-rise mx-auto mt-2 max-w-2xl text-center text-sm text-slate-600 dark:text-slate-300"
           style={{ "--anim-delay": "120ms" } as React.CSSProperties}
         >
-          {"Fill the form, watch the ATS-friendly preview, improve weak bullets, then download a clean text-based PDF that ATS can read. Your draft auto-saves in this browser only."}
+          {"Fill the form, pick a template, watch the ATS-friendly preview, improve weak bullets, then download a clean text-based PDF or DOCX that ATS can read. Your draft auto-saves in this browser only."}
         </p>
 
         <div className="mt-6 flex flex-wrap justify-center gap-2">
@@ -462,32 +603,66 @@ export default function BuilderPage() {
 
           {/* Preview + actions */}
           <div className="space-y-6 lg:sticky lg:top-20">
-            <div className="anim-pop rounded-2xl bg-white p-7 shadow-md ring-1 ring-slate-200 transition-shadow duration-300 hover:shadow-lg dark:ring-slate-700">
-              <p className="text-[22px] font-extrabold leading-tight text-slate-900">
-                {data.name || "Your Name"}
+            <div className={sectionCard}>
+              <h2 className="text-base font-bold text-[#0b1f3a] dark:text-slate-50">
+                {"Template"}
+              </h2>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                {"All four are single-column with standard headings, so ATS reads every one the same way."}
               </p>
-              {data.title && <p className="mt-0.5 text-sm font-semibold text-[#0e7c7b]">{data.title}</p>}
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {TEMPLATES.map((t) => (
+                  <button
+                    key={t.id}
+                    onClick={() => setTemplate(t.id)}
+                    aria-pressed={template === t.id}
+                    className={`rounded-xl border p-2 text-left transition hover:-translate-y-0.5 active:translate-y-0 ${
+                      template === t.id
+                        ? "border-[#0e7c7b] bg-teal-50 ring-2 ring-teal-100 dark:border-teal-400 dark:bg-teal-500/10 dark:ring-teal-500/20"
+                        : "border-slate-200 hover:border-[#0e7c7b] dark:border-slate-700/60 dark:hover:border-teal-400"
+                    }`}
+                  >
+                    {templateSwatch(t.id)}
+                    <span className="mt-1.5 block text-xs font-bold text-[#0b1f3a] dark:text-slate-50">
+                      {t.label}
+                    </span>
+                    <span className="block text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+                      {t.hint}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div
+              className={`anim-pop overflow-hidden rounded-2xl bg-white shadow-md ring-1 ring-slate-200 transition-shadow duration-300 hover:shadow-lg dark:ring-slate-700 ${preview.page}`}
+            >
+              {preview.accentBar && (
+                <div className="-mx-7 -mt-7 mb-5 h-2 bg-linear-to-r from-[#0e7c7b] to-teal-400" />
+              )}
+              <p className={preview.name}>{data.name || "Your Name"}</p>
+              {data.title && <p className={preview.title}>{data.title}</p>}
               {[data.location, data.email, data.phone].filter(Boolean).length > 0 && (
-                <p className="mt-2 text-xs text-slate-600">
+                <p className={`mt-2 ${preview.contact}`}>
                   {[data.location, data.email, data.phone].filter(Boolean).join(", ")}
                 </p>
               )}
               {[data.linkedin, data.github, data.portfolio].filter(Boolean).length > 0 && (
-                <p className="text-xs text-slate-600">
+                <p className={preview.contact}>
                   {[data.linkedin, data.github, data.portfolio].filter(Boolean).join(", ")}
                 </p>
               )}
               {data.summary && (
                 <>
                   {previewHeading("Summary")}
-                  <p className="mt-2 text-[13px] leading-relaxed text-slate-800">{data.summary}</p>
+                  <p className={preview.body}>{data.summary}</p>
                 </>
               )}
               {data.skills.some((g) => g.items.trim()) && (
                 <>
                   {previewHeading("Skills")}
                   {data.skills.filter((g) => g.items.trim()).map((g, i) => (
-                    <p key={i} className="mt-1 text-[13px] text-slate-800">
+                    <p key={i} className={preview.body}>
                       {g.group && <strong>{g.group}: </strong>}
                       {g.items}
                     </p>
@@ -517,7 +692,7 @@ export default function BuilderPage() {
                   {previewHeading("Certifications")}
                   <ul className="mt-1 space-y-0.5">
                     {data.certifications.filter((c) => c.trim()).map((c, i) => (
-                      <li key={i} className="pl-4 text-[13px] text-slate-800 [text-indent:-0.85rem]">
+                      <li key={i} className={preview.bullet}>
                         •&nbsp;&nbsp;{c}
                       </li>
                     ))}
@@ -527,20 +702,30 @@ export default function BuilderPage() {
               {data.languages && (
                 <>
                   {previewHeading("Languages")}
-                  <p className="mt-2 text-[13px] text-slate-800">{data.languages}</p>
+                  <p className={preview.body}>{data.languages}</p>
                 </>
               )}
             </div>
 
             <div className={sectionCard}>
-              <button
-                onClick={() => void downloadPdf()}
-                disabled={downloading}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0e7c7b] px-4 py-3.5 text-base font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0a6363] hover:shadow-md active:translate-y-0 active:scale-[0.99] disabled:opacity-60 dark:bg-teal-500 dark:text-[#081426] dark:hover:bg-teal-400"
-              >
-                {downloading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}
-                {"Download PDF"}
-              </button>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  onClick={() => void downloadResume("pdf")}
+                  disabled={downloading !== null}
+                  className="flex items-center justify-center gap-2 rounded-xl bg-[#0e7c7b] px-4 py-3.5 text-base font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0a6363] hover:shadow-md active:translate-y-0 active:scale-[0.99] disabled:opacity-60 dark:bg-teal-500 dark:text-[#081426] dark:hover:bg-teal-400"
+                >
+                  {downloading === "pdf" ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}
+                  {"Download PDF"}
+                </button>
+                <button
+                  onClick={() => void downloadResume("docx")}
+                  disabled={downloading !== null}
+                  className="flex items-center justify-center gap-2 rounded-xl bg-[#0b1f3a] px-4 py-3.5 text-base font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#12305c] hover:shadow-md active:translate-y-0 active:scale-[0.99] disabled:opacity-60 dark:bg-slate-100 dark:text-[#081426] dark:hover:bg-white"
+                >
+                  {downloading === "docx" ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}
+                  {"Download DOCX"}
+                </button>
+              </div>
               <button
                 onClick={() => void checkThisResume()}
                 disabled={checking}
@@ -574,7 +759,7 @@ export default function BuilderPage() {
                 </div>
               )}
               <p className="mt-4 text-center text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                {"The PDF is text-based (selectable text) with standard headings and full visible URLs, so ATS can read every line."}{" "}
+                {"Both files are text-based (selectable text) with standard headings and full visible URLs, so ATS can read every line. The chosen template only changes the look."}{" "}
                 <Link href="/" className="font-semibold text-[#0e7c7b] underline dark:text-teal-300">
                   {"Back to checker"}
                 </Link>

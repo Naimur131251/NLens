@@ -58,8 +58,8 @@ export function RewriteOptions({
       >
         {result.mode === "ai" ? <Sparkles className="h-3.5 w-3.5" /> : <ListChecks className="h-3.5 w-3.5" />}
         {result.mode === "ai"
-          ? "AI suggestions (Gemini) — check every fact before using"
-          : "Rule-based suggestions — add GEMINI_API_KEY on the server for AI rewrite"}
+          ? "AI suggestions — check every fact before using"
+          : "Smart suggestions — check every fact before using"}
       </p>
       {result.notice && result.mode !== "ai" && (
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{result.notice}</p>
@@ -140,7 +140,7 @@ export function ImproveButton({
       setResult(await fetchRewrite(type, text, jobTitle, jobDescription));
     } catch {
       setError(
-        "Could not reach the NLens server. Make sure the server is running on port 5000."
+        "Could not reach the NLens server. It may be waking up — please wait a few seconds and try again."
       );
     } finally {
       setLoading(false);

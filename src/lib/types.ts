@@ -156,6 +156,9 @@ export interface BuilderEntry {
   bullets: string[];
 }
 
+/** Resume builder look. Sent to the PDF/DOCX endpoints as `template`. */
+export type BuilderTemplate = "classic" | "modern" | "minimal" | "compact";
+
 export interface BuilderData {
   name: string;
   title: string;

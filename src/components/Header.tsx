@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Sun, Moon, FilePen } from "lucide-react";
+import { Sun, Moon, FilePen, ListChecks } from "lucide-react";
 import Logo from "@/components/Logo";
 
 export default function Header() {
@@ -53,6 +53,10 @@ export default function Header() {
           </div>
         </Link>
         <div className="flex flex-wrap items-center gap-2">
+          <Link href="/#tools" className={navBtn}>
+            <ListChecks className="h-4 w-4" />
+            More checks
+          </Link>
           <Link href="/builder" className={navBtn}>
             <FilePen className="h-4 w-4" />
             Builder

@@ -43,7 +43,14 @@ export default function Home() {
       return;
     }
     const t = window.setTimeout(() => setSlowServer(true), 8000);
-    return () => window.clearTimeout(t);
+    // apiFetch retries once on a cold start and announces it — show the
+    // waking-up message right away instead of an error.
+    const onWaking = () => setSlowServer(true);
+    window.addEventListener("nlens-server-waking", onWaking);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("nlens-server-waking", onWaking);
+    };
   }, [loading]);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<AtsReport | null>(null);
@@ -334,7 +341,7 @@ export default function Home() {
   }
 
   const tabBtn = (active: boolean) =>
-    `flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:-translate-y-px active:translate-y-0 active:scale-[0.99] ${
+    `flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2.5 text-[13px] font-semibold transition sm:gap-2 sm:px-4 sm:text-sm hover:-translate-y-px active:translate-y-0 active:scale-[0.99] ${
       active
         ? "bg-[#0b1f3a] text-white dark:bg-teal-500 dark:text-[#081426]"
         : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-700/40 dark:text-slate-300 dark:hover:bg-slate-700/70"
@@ -425,7 +432,7 @@ export default function Home() {
                   <p className="mt-2 text-sm font-semibold text-[#0b1f3a] dark:text-slate-100">
                     {"Drag & drop your resume here, or click to choose"}
                   </p>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">PDF / DOCX · {"max 5 MB"}</p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{"PDF / DOCX · max 5 MB"}</p>
                 </>
               )}
             </div>
@@ -538,34 +545,34 @@ export default function Home() {
           <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-700/60 dark:bg-[#0e2238]">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               <button onClick={() => setTool("cover")} className={tabBtn(tool === "cover")}>
-                <FileSignature className="h-4 w-4" /> {"Cover letter"}
+                <FileSignature className="h-4 w-4 shrink-0" /> {"Cover letter"}
               </button>
               <button onClick={() => setTool("email")} className={tabBtn(tool === "email")}>
-                <Mail className="h-4 w-4" /> {"Email"}
+                <Mail className="h-4 w-4 shrink-0" /> {"Email"}
               </button>
               <button onClick={() => setTool("github")} className={tabBtn(tool === "github")}>
-                <Github className="h-4 w-4" /> GitHub
+                <Github className="h-4 w-4 shrink-0" /> GitHub
               </button>
               <button onClick={() => setTool("portfolio")} className={tabBtn(tool === "portfolio")}>
-                <Globe className="h-4 w-4" /> {"Portfolio"}
+                <Globe className="h-4 w-4 shrink-0" /> {"Portfolio"}
               </button>
               <button onClick={() => setTool("consistency")} className={tabBtn(tool === "consistency")}>
-                <Scale className="h-4 w-4" /> {"Consistency"}
+                <Scale className="h-4 w-4 shrink-0" /> {"Consistency"}
               </button>
               <button onClick={() => setTool("rewrite")} className={tabBtn(tool === "rewrite")}>
-                <Wand2 className="h-4 w-4" /> {"Improve"}
+                <Wand2 className="h-4 w-4 shrink-0" /> {"Improve"}
               </button>
               <button onClick={() => setTool("writing")} className={tabBtn(tool === "writing")}>
-                <SpellCheck className="h-4 w-4" /> {"Spelling"}
+                <SpellCheck className="h-4 w-4 shrink-0" /> {"Spelling"}
               </button>
               <button onClick={() => setTool("fakejob")} className={tabBtn(tool === "fakejob")}>
-                <ShieldAlert className="h-4 w-4" /> {"Fake job?"}
+                <ShieldAlert className="h-4 w-4 shrink-0" /> {"Fake job?"}
               </button>
               <button onClick={() => setTool("skillgap")} className={tabBtn(tool === "skillgap")}>
-                <Route className="h-4 w-4" /> {"Skill gap"}
+                <Route className="h-4 w-4 shrink-0" /> {"Skill gap"}
               </button>
               <button onClick={() => setTool("interview")} className={tabBtn(tool === "interview")}>
-                <MessagesSquare className="h-4 w-4" /> {"Interview"}
+                <MessagesSquare className="h-4 w-4 shrink-0" /> {"Interview"}
               </button>
             </div>
 

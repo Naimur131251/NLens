@@ -94,7 +94,7 @@ export function FakeJobTool() {
         text, company, contactEmail: email, jobUrl: url,
       }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not reach the NLens server (port 5000).");
+      setError(e instanceof Error ? e.message : "Could not reach the NLens server. It may be waking up — please wait a few seconds and try again.");
     } finally {
       setLoading(false);
     }
@@ -271,7 +271,7 @@ export function SkillGapTool({ lastResumeText, jobDescription }: {
         jobDescription: jd.trim() || jobDescription,
       }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not reach the NLens server (port 5000).");
+      setError(e instanceof Error ? e.message : "Could not reach the NLens server. It may be waking up — please wait a few seconds and try again.");
     } finally {
       setLoading(false);
     }
@@ -523,7 +523,7 @@ export function InterviewTool({ lastResumeText, jobDescription }: {
       setPracticeIdx(0);
       setSeconds(0);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not reach the NLens server (port 5000).");
+      setError(e instanceof Error ? e.message : "Could not reach the NLens server. It may be waking up — please wait a few seconds and try again.");
     } finally {
       setLoading(false);
     }
@@ -557,7 +557,7 @@ export function InterviewTool({ lastResumeText, jobDescription }: {
   return (
     <div className="mt-4">
       <p className={noteCls}>
-        {"Practice questions built from your resume skills, your projects, the skills this job needs that you are missing, plus HR questions — each with a hint on what the interviewer is checking. With a Gemini key on the server, extra AI-tailored questions are added and labelled."}
+        {"Practice questions built from your resume skills, your projects, the skills this job needs that you are missing, plus HR questions — each with a hint on what the interviewer is checking. Extra tailored questions are added when available."}
       </p>
       <textarea
         value={resume}

@@ -56,6 +56,7 @@ export const SAMPLE_BUILDER: BuilderData = {
         "Developed a payment module integrating SSLCommerz and Stripe, processing 2,500 orders per month",
         "Led a team of 3 developers and delivered 8 client projects on schedule",
         "Automated deployment with GitHub Actions, cutting release time from 2 hours to 15 minutes",
+        "Mentored 4 junior developers through code reviews and pair programming sessions every week",
         "Improved API response time by 38% by adding Redis caching to the 12 most-used endpoints",
       ],
     },
